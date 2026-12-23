@@ -33,8 +33,9 @@ Pin numbers are for the AC6329C, the likely variant.
 - **Name:** `AT+NAME=` stores up to 32 bytes as setting 101.
 - **Button:** a press turns Bluetooth off and goes to soft power-off.
 - **Battery:** the percentage runs from the low-voltage limit up to 4.20 V. It switches itself off when the battery stays low.
-  `AT+BATV?` gives a stored value: it is 0 after a start, until the main loop has gone round 101 times and measured (`0x1E05428`).
-  Seen once as 0% on a charged BL-1; that this was the cause is likely but not proven.
+  **`AT+BATV?` is right only once after a start, then always says 0** (measured: 84, then nine times 0, over 14 s). The percentage is the
+  byte at 11 of a structure, and the handler (`0x1E06594`) writes its answer as text from byte 10 on. Next time it first clears the old
+  text, and the percentage with it. Our firmware measures when asked, and doesn't have this.
 - **Two commands that weren't known**, both tried on the BL-1: `AT+GMR` (version) and `AT+BATV?` (percentage).
 
 ## Not found

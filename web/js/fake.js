@@ -44,10 +44,10 @@ export class FakeBl1 {
   }
   at(l, d) {
     const s = new TextDecoder().decode(d).trim(), c = this.cfg, t = x => l.say("ff21", enc(x)), v = s.split("=")[1]; this.log.push(s);
-    if (s === "AT+RST") { l.close(); this.stuck = false; this.cfg.live = { ...c }; return; }
+    if (s === "AT+RST") { l.close(); this.asked = false; this.stuck = false; this.cfg.live = { ...c }; return; }
     if (s === "AT+NAME?") t(`\r\n+NAME: ${(c.live || c).name}\r\nOK`); else if (s === "AT+BAUD?") t(`+BAUD: ${{ 2: 9600, 5: 38400, 6: 57600, 7: 115200 }[c.code]}bps\r\nOK`);
     else if (s.startsWith("AT+NAME=")) { c.name = v; t("\r\nOK"); } else if (s.startsWith("AT+BAUD=")) { if ("2567".includes(v)) c.code = Number(v); t("\r\nOK\0\0\0"); }
-    else if (s === "AT+GMR") t(`+VERSION: TID BLE SLAVE Module ${l.fw.ver} \r\nOK`); else if (s === "AT+BATV?") t(`\r\n+BATV: ${this.unmeasured-- > 0 ? 0 : this.battery}\r\nOK`);
+    else if (s === "AT+GMR") t(`+VERSION: TID BLE SLAVE Module ${l.fw.ver} \r\nOK`); else if (s === "AT+BATV?") { t(`\r\n+BATV: ${!l.fw.kiss && this.asked ? 0 : this.battery}\r\nOK`); this.asked = true; }
     else if (l.fw.kiss && s === "AT+KISSVER?") t(`+KISSVER: ${l.fw.kiss}\r\nOK`); else if (l.fw.kiss && s === "AT+KISSBAUD?") t(`+KISSBAUD: ${c.kiss}\r\nOK`);
     else if (l.fw.kiss && s.startsWith("AT+KISSBAUD=")) { c.kiss = Number(v); t("\r\nOK"); } else l.say("ff21", new Uint8Array(Math.min(20, d.length)));
   }
@@ -70,7 +70,7 @@ export class FakeBl1 {
     if (op === 0xE3 && this.loader) { ok(0, 0, 0, 0); this.second(l); return; }
     if (op === 0xE6) return ok(l.result ?? 2);
     if (op === 0x0B) { ok(); this.loader = true; setTimeout(() => l.close(), 1); return; }
-    if (op === 0xE7) { ok(); if (l.result === 0) this.loader = false; setTimeout(() => l.close(), 1); return; }
+    if (op === 0xE7) { ok(); if (l.result === 0) this.loader = this.asked = false; setTimeout(() => l.close(), 1); return; }
     if (op === 0xF0 && this.loader && this.canRead) {
       if (this.o.dropRead?.(this.reads = (this.reads || 0) + 1)) return;
       const a = be(b, 1, 4), n = b[5]; if (b.length !== 6 || n > 240 || a + (n || 4096) > 0x80000) return this.tx(l, 0, op, [3, sn]);
