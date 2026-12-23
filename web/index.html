@@ -16,8 +16,8 @@
 <nav class="navbar bg-primary" data-bs-theme="dark"><div class="container page"><span class="navbar-brand mb-0">BL-1 KISS</span><span class="navbar-text text-white" id="version"></span></div></nav>
 <main class="container page py-4">
   <h1 class="h2">KISS firmware for the TIDRADIO BL-1</h1>
-  <p>Makes the BL-1 programming adapter work as a Bluetooth KISS interface for apps such as aprs.fi. It keeps working for programming radios.</p>
-  <div class="alert alert-warning"><strong>Experimental.</strong> Tried on one BL-1 so far. If something goes wrong, the adapter may have to be opened to repair it.</div>
+  <p>Adds KISS over BLE support to the TIDRADIO BL-1 programming adapter for apps such as <a href="https://aprs.fi/page/app_support">aprs.fi</a>.</p>
+  <div class="alert alert-warning"><strong>Experimental.</strong> Backing up, flashing and restoring the firmware has only been tested against one device - use at your own risk.</div>
   <div class="alert alert-danger" id="unsupported" hidden>This browser can't use Bluetooth. Open this page in Chrome or Edge on a computer or an Android phone.</div>
   <div class="alert alert-info" id="demo" hidden>Demo: this is a simulated BL-1. Nothing real is changed.</div>
 
@@ -34,6 +34,10 @@
     <h2 class="card-header h5" id="h-fw">Firmware</h2>
     <div class="card-body">
       <p id="what"></p>
+      <div class="alert alert-warning" id="low" hidden>
+        <p>The BL-1 reports a battery level of <span id="level"></span>%. This reading can be wrong. If the power fails during an installation, the BL-1 may have to be opened to repair it.</p>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="charged"><label class="form-check-label" for="charged">It is charged, or plugged into a charger</label></div>
+      </div>
       <div class="d-flex flex-wrap gap-2"><button id="install" class="btn btn-primary"></button><button id="restore" class="btn btn-outline-secondary">Put the original back…</button><input id="file" type="file" accept=".bin" hidden></div>
     </div>
   </section>

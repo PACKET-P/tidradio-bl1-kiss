@@ -20,18 +20,18 @@ async function firmware() {                    // the two packages this page ins
 }
 
 // ---- what is shown ----
-function controls() { for (const b of document.querySelectorAll("button, #file, form input, form select")) if (!b.closest("#save") && b.id !== "copy") b.disabled = busy || b.id === "connect" && !demo && !supported(); }
+function controls() { for (const b of document.querySelectorAll("button, #file, form input, form select")) if (!b.closest("#save") && b.id !== "copy") b.disabled = busy || b.id === "connect" && !demo && !supported() || ["install", "restore"].includes(b.id) && low() && !$("charged").checked; $("charged").disabled = busy; }
+const low = () => { const i = unit?.info; return !!i && !i.loader && i.battery !== null && i.battery < 20; };
 function render() {
   const i = unit?.info; show("info", i); show("actions", i); show("settings", i && !i.loader && i.known); show("hint", !i); $("connect").textContent = i ? "Connect again" : "Connect"; $("connect").className = i ? "btn btn-outline-secondary" : "btn btn-primary";
   if (!i) return;
   const rows = i.loader ? [["Firmware", "none running: it is waiting in its update loader"]] :
     [["Firmware", i.kiss ? `KISS ${i.kiss}` : `TIDRADIO ${i.version || "unknown"}`], ["Name", i.name], ["Battery", i.battery === null ? "unknown" : `${i.battery}%`]];
   $("info").replaceChildren(...rows.flatMap(([a, b]) => [Object.assign(document.createElement("dt"), { className: "col-sm-3", textContent: a }), Object.assign(document.createElement("dd"), { className: "col-sm-9", textContent: b ?? "unknown" })]));
-  const low = i.battery !== null && i.battery < 20 && !i.loader, can = i.loader || i.known;
-  $("what").textContent = !can ? `This page only knows TIDRADIO's firmware ${KNOWN}. This BL-1 has another one, so it is left alone.` : low ? "Charge the BL-1 to at least 20% first, then connect again." :
-    i.loader ? "An installation or a backup wasn't finished. You can go on from here." : i.kiss === fw.version ? "This is the newest KISS firmware." :
-    i.kiss ? "Updating takes about a minute." : "First the original firmware is backed up to a file, then you can install KISS. Together this takes about 3 minutes.";
-  $("install").textContent = i.loader ? "Continue" : i.kiss ? `Update to ${fw.version}` : "Back up"; show("install", can && !low && i.kiss !== fw.version); show("restore", can && !low && (i.loader || i.kiss));
+  const can = i.loader || i.known;
+  $("what").textContent = !can ? `This page only knows TIDRADIO's firmware ${KNOWN}. This BL-1 has another one, so it is left alone.` : i.loader ? "An installation or a backup wasn't finished. You can go on from here." : i.kiss === fw.version ? "This is the newest KISS firmware." :
+    i.kiss ? "Updating takes about a minute." : "The original firmware is backed up before installing the modified KISS firmware. This takes around 3 minutes.";
+  $("install").textContent = i.loader ? "Continue" : i.kiss ? `Update to ${fw.version}` : "Back up"; show("low", can && low()); $("level").textContent = i.battery; show("install", can && i.kiss !== fw.version); show("restore", can && (i.loader || i.kiss));
   if (!i.loader) {
     const fill = (id, l, v) => { $(id).replaceChildren(...(l.includes(v) ? l : [v, ...l]).map(b => new Option(b, b, false, b === v))); };
     $("name").value = i.name ?? ""; fill("baud", Object.keys(BAUDS).map(Number), i.baud); show("kiss-only", i.kiss); if (i.kiss) fill("kissbaud", KISS_BAUDS, i.kissBaud);
@@ -90,13 +90,13 @@ async function restore(file) {
   if (d.length !== 0x80000 || i.kiss || i.stock !== KNOWN) throw new Error("This file doesn't hold TIDRADIO's original firmware.");
   step(1, true); await unit.loader(fw.backup, progress); let p = {};
   try { p = await unit.probe(); } catch (e) { if (!(e instanceof NoRead)) throw e; log(e.message); }
-  checkSame(i, d, p); await done(packApp(fw.kiss, d, p.boot || d.slice(0, i.base)), 2, () => "The original firmware is back.");
+  checkSame(i, d, p); await done(packApp(fw.kiss, d, p.boot || d.slice(0, i.base)), 2, () => "The original firmware has been restored.");
 }
 
 // ---- buttons ----
 $("connect").onclick = () => run(async () => {
   show("work", false); $("hint").textContent = "Connecting…"; await firmware(); let dev; try { dev = demo ? fakeDev : await choose(); } catch (e) { if (e.name === "NotFoundError") { $("hint").textContent = "No BL-1 chosen."; return; } throw e; }
-  unit?.close(); unit = new Unit(dev, { log, store: demo ? null : localStorage, ...(demo && { pause: ms => sleep(ms * Number(q.get("pace") || .3)) }) }); await unit.identify(); log(JSON.stringify({ ...unit.info }));
+  unit?.close(); $("charged").checked = false; unit = new Unit(dev, { log, store: demo ? null : localStorage, ...(demo && { pause: ms => sleep(ms * Number(q.get("pace") || .3)) }) }); await unit.identify(); log(JSON.stringify({ ...unit.info }));
 }, m => { unit?.close(); unit = null; render(); start("Connect", []); failed(m); $("hint").textContent = "Switch the BL-1 on, and close other apps that use it."; });
 $("install").onclick = () => run(() => unit.info.kiss && !unit.info.loader ? update() : backupAndInstall(), again);
 $("restore").onclick = () => $("file").click();
@@ -105,6 +105,7 @@ async function again(m) {                     // what is the BL-1 running now? I
   failed(m); const was = unit.before; unit.close();
   try { await unit.identify(); if (was) unit.before = was; } catch (e) { log(e.message); unit.info = null; $("hint").textContent = "The connection is gone. Leave the BL-1 on and connect again to go on."; }
 }
+$("charged").onchange = e => { if (unit) unit.charged = e.target.checked; controls(); };
 $("have").onchange = e => { $("go").disabled = !e.target.checked; };
 $("settings").onsubmit = e => { e.preventDefault(); $("saved").textContent = ""; run(async () => { $("saved").textContent = "Saving…"; const n = await unit.settings({ name: $("name").value, baud: Number($("baud").value), kissBaud: Number($("kissbaud").value) || null }); $("saved").textContent = n ? "Saved." : "Nothing to save."; }, m => { $("saved").textContent = m; }); };
 $("copy").onclick = () => navigator.clipboard.writeText(lines.join("\n"));

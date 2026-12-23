@@ -63,7 +63,7 @@ export class Unit {
   async loader(pack, progress = () => {}) {    // store the loader that can read the flash, and restart into it
     await this.open(); if (!this.link.chars.has("ff22")) return;
     if (!this.info?.known) throw new Error("This BL-1 has a firmware this page doesn't know, so it is left alone.");
-    if (this.info.battery !== null && this.info.battery < 20) throw new Error("Charge the BL-1 first: its battery is below 20%.");
+    if (!this.charged && this.info.battery !== null && this.info.battery < 20) throw new Error("Charge the BL-1 first: its battery is below 20%.");
     for (let t = 0; ; t++) {
       const r = await this.rcsp(); let s;
       try { s = await r.stage(pack, false, progress); }

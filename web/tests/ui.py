@@ -29,7 +29,7 @@ def install_and_restore(g):
     with g.expect_download() as e: g.click("#again")
     assert open(e.value.path(), "rb").read() == open(path, "rb").read()
     g.check("#have"); g.click("#go"); has(result(g, "ok"), "KISS 0.0.0 is running", "My BL-1"); has(text(g, "#info"), "KISS 0.0.0", "My BL-1"); assert not g.is_visible("#install"); shot(g, "3-kiss")
-    g.set_input_files("#file", {"name": "b.bin", "mimeType": "", "buffer": open(path, "rb").read()}); has(result(g, "ok"), "original firmware is back"); has(text(g, "#info"), "TIDRADIO Ver1007", "My BL-1")
+    g.set_input_files("#file", {"name": "b.bin", "mimeType": "", "buffer": open(path, "rb").read()}); has(result(g, "ok"), "original firmware has been restored"); has(text(g, "#info"), "TIDRADIO Ver1007", "My BL-1")
 def keep_the_original(g):
     connect(g)
     with g.expect_download(timeout=40000): g.click("#install")
@@ -42,7 +42,11 @@ def settings(g):
     g.fill("#name", "Hütte"); g.click("#settings button"); g.wait_for_function("document.querySelector('#saved').textContent.includes('plain letters')")
     g.fill("#name", "Hut"); idle(g); g.click("#settings button"); g.wait_for_function("document.querySelector('#saved').textContent == 'Nothing to save.'")
 def settings_of_stock(g): connect(g); assert g.is_visible("#name") and not g.is_visible("#kissbaud")
-def low_battery(g): connect(g, "f.battery = 12;"); has(text(g, "#what"), "Charge"); assert not g.is_visible("#install"); shot(g, "4-low")
+def low_battery(g):
+    connect(g, "f.battery = 12;"); has(text(g, "#low"), "level of 12%"); assert g.is_disabled("#install"); shot(g, "4-low")      # the reading can be wrong, so it can be overruled
+    g.check("#charged"); assert g.is_enabled("#install"); g.uncheck("#charged"); assert g.is_disabled("#install"); g.check("#charged")
+    with g.expect_download(timeout=40000): g.click("#install")
+    g.click("#stay"); has(result(g, "ok"), "unchanged")
 def unknown_firmware(g):
     connect(g, 'const F = await import("./js/fake.js"); f.flash.set(F.image({ text: "TID BLE SLAVE Module Ver1009 ", key: F.KEY }));'); has(text(g, "#what"), "left alone"); assert not any(g.is_visible(x) for x in ("#install", "#restore", "#settings"))
 def other_boot_loader(g):                      # noticed before anything is installed, and the original runs again
