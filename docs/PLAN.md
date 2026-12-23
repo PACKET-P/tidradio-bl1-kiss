@@ -40,8 +40,8 @@ all three directions, and so does the backup of step 10. Next: the tests left un
    link broken at every stage. Still to do: cut the power while it writes.
 10. *Done, [FINDINGS.md](FINDINGS.md).* **Back up a stock unit over Bluetooth, and learn its chip key**, before anything of the firmware is
     overwritten.
-11. **Settings and classic Bluetooth (SPP):** the KISS baud rate and name from a web page; SPP after BLE.
-12. **The web page:** back up, install, restore. It must check that the unit is a BL-1 with known firmware (`AT+GMR`) before
+11. **Classic Bluetooth (SPP)**, after BLE. The settings are on the web page now.
+12. **The web page:** *written (`web/`), tested with a simulated BL-1 only.* Next: Chrome with the real one. It must check that the unit is a BL-1 with known firmware (`AT+GMR`) before
     sending anything. Needs more than one unit tested.
 
 The BL-1 would only carry KISS: the radio has to speak it on its serial port, as PACKET/P does.

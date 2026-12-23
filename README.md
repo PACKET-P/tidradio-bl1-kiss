@@ -18,6 +18,19 @@ this one, which has been opened. If an update goes wrong on an unopened unit, th
 - [docs/STOCK-PROTOCOL.md](docs/STOCK-PROTOCOL.md): how the stock firmware behaves (from
   [tidradio-bl1](https://github.com/PACKET-P/tidradio-bl1))
 
+## The web page
+
+`web/` is a page for Chrome or Edge that backs up, installs, updates and restores over Web Bluetooth, and changes the name and baud rates.
+It has only been tested with a simulated BL-1 so far. To try it, after `./build.sh`:
+
+    web/build.sh                                  # build/web: the page and the firmware
+    python3 -m http.server -d build/web 8000      # then open http://localhost:8000, or http://localhost:8000/?demo for the simulated BL-1
+
+Web Bluetooth needs `localhost` or HTTPS. The page needs no server of its own, and sends nothing anywhere.
+**Before putting it on a public site:** the built page contains JieLi's update loader and libraries from their SDK. Check that their licence allows that.
+
+Its tests need Python's playwright with Chromium: `web/tests/run.py` (packages, protocol, broken updates) and `web/tests/ui.py` (the page).
+
 ## Tools
 
 Only `bl1write.py`, `bleupdate.py` and `blestock.py` write to the flash, and only with `--commit`. Close other programs connected to the BL-1 first: it takes one connection.
@@ -43,6 +56,7 @@ Only `bl1write.py`, `bleupdate.py` and `blestock.py` write to the flash, and onl
 | `tools/mkflash.py` | make a whole flash image, to write over the header |
 | `tools/re/` | disassemble the stock firmware and name its functions |
 | `tests/hardware/` | checks on a real BL-1: against stock, the KISS service, broken updates, repeated updates |
+| `web/`, `web/build.sh`, `web/tests/` | the web page, see above |
 | `tests/run.sh` | test the dump and write scripts and the bridge's key code, without hardware; some need a dump or a build |
 
 `at` can also change the BL-1's settings, if it is given a command that does.
