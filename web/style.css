@@ -4,6 +4,13 @@
 [hidden] { display: none !important; }
 .page { max-width: 44rem; }
 #photo { width: 10rem; height: auto; }
+.version { display: grid; grid-template-columns: 7.5rem 4.5rem 5.5rem 1fr; align-items: center; min-height: 2.375rem; }
+.version .d { color: var(--bs-secondary-color); font-size: .875em; }
+.version:disabled { opacity: .65; }
+.dropdown-item.version { padding: .375rem .75rem; cursor: pointer; }
+.dropdown-item.chosen { font-weight: 600; }
+.dropdown-item:focus { background: var(--bs-tertiary-bg); outline: 2px solid var(--bs-primary); outline-offset: -2px; }
+@media (max-width: 30rem) { .version { grid-template-columns: 7.5rem 1fr; } .version .d { grid-area: 2 / 1; } .version .d:empty, .version .p:empty { display: none; } .version .p { grid-column: 2; } }
 .card-header.h5 { margin: 0; }
 dd { overflow-wrap: anywhere; }
 summary { cursor: pointer; }

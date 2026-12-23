@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The PACKET/P Authors
+# For a separate PRIVATE repository, as .github/workflows/toolchain.yml there: builds the toolchain image, which is then private too.
+# In a public repository the image would become public. See docs/RELEASING.md
+name: Toolchain image
+on: workflow_dispatch
+permissions: { contents: read, packages: write }
+jobs:
+  image:
+    if: github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: PACKET-P/tidradio-bl1-kiss }
+      - run: |
+          image=$(cat docker/IMAGE); docker build -t "$image" docker
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "${{ github.token }}"; docker push "$image"; docker logout ghcr.io

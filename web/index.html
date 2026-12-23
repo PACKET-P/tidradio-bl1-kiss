@@ -34,15 +34,24 @@
 
   <section class="card mb-3" aria-labelledby="h-fw">
     <h2 class="card-header h5" id="h-fw">KISS firmware</h2>
-    <ul class="list-group list-group-flush" id="versions" aria-label="Versions"></ul>
-    <p class="card-body mb-0" id="none" hidden></p>
-    <div class="card-body border-top" id="actions" hidden>
+    <div class="card-body">
+      <div id="versions" hidden>
+        <span class="form-label d-block" id="l-version">Version</span>
+        <div class="dropdown" id="picker">
+          <button type="button" class="form-select text-start version" id="version" aria-haspopup="listbox" aria-expanded="false" aria-controls="menu" aria-labelledby="l-version version"></button>
+          <ul class="dropdown-menu w-100" id="menu" role="listbox" aria-labelledby="l-version"></ul>
+        </div>
+        <a class="small" id="notes" hidden>Release notes</a>
+      </div>
+      <p class="mb-0" id="none" hidden></p>
+      <div class="mt-3" id="actions" hidden>
       <p id="what"></p>
       <div class="alert alert-warning" id="low" hidden>
         <p>The BL-1 reports a battery level of <span id="level"></span>%, which may well be incorrect. Power failure during flashing may brick the device.</p>
         <div class="form-check"><input class="form-check-input" type="checkbox" id="charged"><label class="form-check-label" for="charged">It is charged, or plugged into a charger</label></div>
       </div>
       <div class="d-flex flex-wrap gap-2"><button id="install" class="btn btn-primary"></button><button id="restore" class="btn btn-outline-secondary">Put the original back…</button><input id="file" type="file" accept=".bin" hidden></div>
+    </div>
     </div>
   </section>
 

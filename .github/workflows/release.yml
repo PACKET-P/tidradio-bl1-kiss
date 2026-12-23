@@ -21,18 +21,18 @@ jobs:
     needs: tag
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    permissions: { contents: read, packages: read }
     env: { VERSION: "${{ needs.tag.outputs.version }}" }
     steps:
       - uses: actions/checkout@v7
       - name: Get the private toolchain image
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env: { TOKEN: "${{ secrets.TOOLCHAIN_TOKEN }}" }       # not this repository's own access: forks would get that too
         run: |
+          [ -n "$TOKEN" ] || { echo "::error::the secret TOOLCHAIN_TOKEN is missing, see docs/RELEASING.md"; exit 1; }
           image=$(cat docker/IMAGE); path=${image#ghcr.io/}; path=${path%%[:@]*}
           anyone=$(curl -s "https://ghcr.io/token?scope=repository:$path:pull" | jq -r '.token // empty')
           code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $anyone" "https://ghcr.io/v2/$path/tags/list")
           [ "$code" != 200 ] || { echo "::error::$path is public. It holds JieLi's tools: make it private"; exit 1; }
-          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
           docker pull -q "$image"; docker logout ghcr.io; echo "BL1_IMAGE=$image" >> "$GITHUB_ENV"
       - run: JOBS=$(nproc) ./build.sh
       - run: python3 -B tests/test_mkbackup.py build/firmware/jl_isd.ufw

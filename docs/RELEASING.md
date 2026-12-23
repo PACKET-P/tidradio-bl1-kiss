@@ -20,16 +20,13 @@ To take a release away, delete it on GitHub and run the *Web page* workflow. It 
 
 ## Setting it up, once
 
-1. **The toolchain image**, which must stay private: it holds JieLi's tools, for which we found no licence. On a computer with Docker, with
-   a (classic) token that has `write:packages`:
+1. **The toolchain image** must stay private: it holds JieLi's tools, for which we found no licence.
+   - Make a **private** repository with `docker/toolchain-repo.yml` as `.github/workflows/toolchain.yml`, and run that workflow. An image
+     gets the visibility of the repository that makes it, so never do this in this one.
+   - Make a classic token with only `read:packages`, and save it here as the Actions secret `TOOLCHAIN_TOKEN`.
+   - Don't give this repository access to the image in the package's settings: forks of a public repository may then get it too.
 
-       ./build.sh                                      # makes bl1-toolchain
-       docker login ghcr.io -u USER
-       docker tag bl1-toolchain:sdk2.3.0-1 "$(cat docker/IMAGE)" && docker push "$(cat docker/IMAGE)"
-
-   A pushed image is private unless it is made public, which can't be undone. In its *Package settings*, under *Manage Actions access*, add
-   this repository with the role *Read*. Don't connect it to the repository in any other way: access would then follow the
-   repository's, which everyone can read. The release workflow stops if the image is public.
+   The release workflow stops if the image is public or the token is missing. When the token expires, make a new one.
 2. **The page:** in the repository's *Settings, Pages*, choose *GitHub Actions* as the source.
 
-If the toolchain changes, give the image a new tag in `docker/IMAGE` and `build.sh`, and push it again.
+If the toolchain changes, give the image a new tag in `docker/IMAGE` and `build.sh`, and run the private repository's workflow again.

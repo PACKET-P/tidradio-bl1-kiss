@@ -5,7 +5,7 @@ import { choose, supported } from "./ble.js";
 import { sleep } from "./rcsp.js";
 import { compare, latest, load, packages, suggest } from "./releases.js";
 import { BAUDS, KISS_BAUDS, KNOWN, NoRead, Unit, checkSame, inspect, packApp, packKiss } from "./flow.js";
-const $ = id => document.getElementById(id), show = (id, on = true) => { $(id).hidden = !on; }, q = new URLSearchParams(location.search), demo = q.has("demo");
+const $ = id => document.getElementById(id), show = (id, ...on) => { $(id).hidden = on.length > 0 && !on[0]; }, q = new URLSearchParams(location.search), demo = q.has("demo");
 let unit = null, fw = null, busy = false, lock = null, lines = [], fakeDev = null, list = null, picked = null;
 const log = s => { lines.push(`${new Date().toTimeString().slice(0, 8)} ${s}`); $("log").textContent = lines.join("\n"); };
 
@@ -20,26 +20,35 @@ async function getList() {
 const need = async () => { fw = await packages(list.find(r => r.version === picked) || list[0]); };      // before each job; restoring works with any
 
 // ---- what is shown ----
-function controls() { for (const b of document.querySelectorAll("button, #file, form input, form select, #versions input")) if (!b.closest("#save") && b.id !== "copy") b.disabled = busy || b.id === "connect" && !demo && !supported() || ["install", "restore"].includes(b.id) && (low() && !$("charged").checked || !list?.length) || b.id === "install" && !picked; $("charged").disabled = busy; }
+function controls() { for (const b of document.querySelectorAll("button, #file, form input, form select")) if (!b.closest("#save") && b.id !== "copy") b.disabled = busy || b.id === "connect" && !demo && !supported() || ["install", "restore"].includes(b.id) && (low() && !$("charged").checked || !list?.length) || b.id === "install" && !picked; $("charged").disabled = busy; }
 const low = () => { const i = unit?.info; return !!i && !i.loader && i.battery !== null && i.battery < 20; };
 const el = (tag, className, ...inside) => { const e = Object.assign(document.createElement(tag), { className }); e.append(...inside); return e; };
-function versions() {                          // the list, with what is installed and what is chosen
-  if (!list) return; const has = unit?.info?.kiss;
-  $("versions").replaceChildren(...list.map(r => {
-    const id = "v" + r.version, b = Object.assign(el("input", "form-check-input flex-shrink-0 m-0"), { type: "radio", name: "version", id, value: r.version, checked: r.version === picked });
-    const l = Object.assign(el("label", "flex-grow-1 d-flex flex-wrap align-items-center gap-2", el("span", "fw-semibold", r.version)), { htmlFor: id });
-    if (r.version === latest(list)) l.append(el("span", "badge text-bg-success", "Latest")); if (r.beta) l.append(el("span", "badge text-bg-warning", "Beta")); if (r.version === has) l.append(el("span", "badge text-bg-secondary", "Installed"));
-    if (r.date) l.append(el("span", "text-body-secondary small", r.date));
-    const li = el("li", "list-group-item d-flex align-items-center gap-2", b, l); if (r.url) li.append(Object.assign(el("a", "small", "Release notes"), { href: r.url })); return li;
-  }));
-  $("none").textContent = list.length ? "" : "No firmware has been released yet."; show("none", !list.length);
+function row(r) {                              // a version in columns, so that the labels line up
+  const pill = (c, t) => el("span", "badge " + c, t), a = r.beta ? pill("text-bg-warning", "Beta") : r.version === latest(list) ? pill("text-bg-success", "Latest") : "";
+  return [el("span", "v", r.version), el("span", "p", a), el("span", "p", r.version === unit?.info?.kiss ? pill("text-bg-secondary", "Installed") : ""), el("span", "d", r.date || "")];
 }
-$("versions").onchange = e => { picked = e.target.value; offer(); controls(); };
+function versions() {                          // the drop-down, newest first
+  if (!list) return; const r = list.find(r => r.version === picked); open(false);
+  $("version").value = picked || ""; $("version").replaceChildren(...(r ? row(r) : ["Choose a version"]));
+  $("menu").replaceChildren(...list.map(r => { const o = el("li", "dropdown-item version", ...row(r)); o.tabIndex = -1; o.role = "option"; o.dataset.v = r.version; o.ariaSelected = String(r.version === picked); if (r.version === picked) o.classList.add("chosen"); return o; }));
+  show("versions", list.length); $("none").textContent = list.length ? "" : "No firmware has been released yet."; show("none", !list.length); show("notes", r?.url); if (r?.url) $("notes").href = r.url;
+}
+function open(on) { $("menu").classList.toggle("show", on); $("version").ariaExpanded = String(on); if (on) ($("menu").querySelector(".chosen") || $("menu").firstChild).focus(); }
+const isOpen = () => $("menu").classList.contains("show");
+function pick(o) { picked = o.dataset.v; versions(); offer(); controls(); $("version").focus(); }
+$("version").onclick = () => open(!isOpen());
+$("version").onkeydown = e => { if (["ArrowDown", "ArrowUp"].includes(e.key)) { e.preventDefault(); open(true); } };
+$("menu").onclick = e => { const o = e.target.closest("li"); if (o) pick(o); };
+$("menu").onkeydown = e => {
+  const l = [...$("menu").children], n = l.indexOf(document.activeElement), to = { ArrowDown: Math.min(n + 1, l.length - 1), ArrowUp: Math.max(n - 1, 0), Home: 0, End: l.length - 1 }[e.key];
+  if (to !== undefined) l[to].focus(); else if (["Enter", " "].includes(e.key) && n >= 0) pick(l[n]); else if (e.key === "Escape") { open(false); $("version").focus(); } else return; e.preventDefault();
+};
+$("picker").addEventListener("focusout", e => { if (isOpen() && !$("picker").contains(e.relatedTarget)) open(false); });
 function offer() {                             // the text and the button for the chosen version
   const i = unit?.info; if (!i) return; const can = i.loader || i.known, c = i.kiss && picked ? compare(picked, i.kiss) : 0, beta = list?.find(r => r.version === picked)?.beta;
   $("what").textContent = !can ? `This page only knows TIDRADIO's firmware ${KNOWN}. This BL-1 has another one, so it is left alone.` : (i.loader ? "An installation or a backup wasn't finished. You can go on from here." : !i.kiss ?
-    "The original firmware is backed up before installing the modified KISS firmware. This takes around 3 minutes." : !picked ? "Choose a version above." : c > 0 ? "Updating takes about a minute." : c < 0 ? "This version is older than the installed one. Changing takes about a minute." :
-    picked === latest(list) ? "The latest version is installed." : "This version is installed.") + (!i.kiss && !picked && list?.length ? " Choose a version above first." : "") + (beta && (i.loader || !i.kiss || c) ? ` ${picked} is a beta, for testing.` : "");
+    "The original firmware is backed up before installing the modified KISS firmware. This takes around 3 minutes." : !picked ? "Choose a version." : c > 0 ? "Updating takes about a minute." : c < 0 ? "This version is older than the installed one. Changing takes about a minute." :
+    picked === latest(list) ? "The latest version is installed." : "This version is installed.") + (!i.kiss && !picked && list?.length ? " Choose a version first." : "") + (beta && (i.loader || !i.kiss || c) ? ` ${picked} is a beta, for testing.` : "");
   $("install").textContent = i.loader ? "Continue" : !i.kiss ? "Back up" : !picked ? "Update" : c < 0 ? `Go back to ${picked}` : `Update to ${picked}`; show("install", can && !(i.kiss && picked && !c));
 }
 function render() {
