@@ -92,22 +92,27 @@ def connect(mac, tries):
         except (IOError, queue.Empty) as e: print("  not yet: %s" % (e or "no answer"), flush=True); time.sleep(2)
     raise IOError("the BL-1 can't be reached")
 
+def load(mac, image):                       # stage 1
+    r = connect(mac, 2)
+    try:
+        print("stage 1: the loader"); s = stage(r, image, False)
+        if s == 0x80:                       # "switch device" (0 = BLE): the BL-1 now disconnects by itself and starts the loader.
+            r.ask(0x0B, b"\0")              # If the connection is only closed, it stays silent until it is switched off and on
+            end = time.time() + 10
+            while not r.b.lost() and time.time() < end: time.sleep(0.2)
+            print("disconnected by the BL-1" if r.b.lost() else "still connected after 10 s")
+    finally: r.close()
+    if s != 0x80: raise IOError("stopped after stage 1")
+
 def main():
     a = argparse.ArgumentParser(); a.add_argument("mac"); a.add_argument("ufw"); a.add_argument("--commit", action="store_true")
     a.add_argument("--stage2", action="store_true"); a = a.parse_args(); image = open(a.ufw, "rb").read()
     if not a.stage2:
-        r = connect(a.mac, 2)
-        try:
-            print("authenticated; device info %s" % r.ask(3, b"\xff\xff\xff\xff\0").hex())
-            if not a.commit: print("nothing written (add --commit)"); return
-            print("stage 1: the loader"); s = stage(r, image, False)
-            if s == 0x80:                   # "switch device" (0 = BLE): the BL-1 now disconnects by itself and starts the loader.
-                r.ask(0x0B, b"\0")          # If the connection is only closed, it stays silent until it is switched off and on
-                end = time.time() + 10
-                while not r.b.lost() and time.time() < end: time.sleep(0.2)
-                print("disconnected by the BL-1" if r.b.lost() else "still connected after 10 s")
-        finally: r.close()
-        if s != 0x80: sys.exit("stopped after stage 1")
+        if not a.commit:
+            r = connect(a.mac, 2)
+            try: print("authenticated; device info %s" % r.ask(3, b"\xff\xff\xff\xff\0").hex()); print("nothing written (add --commit)"); return
+            finally: r.close()
+        load(a.mac, image)
         time.sleep(3)
     elif not a.commit: sys.exit("--stage2 needs --commit")
     print("stage 2: the firmware"); r = connect(a.mac, 10)

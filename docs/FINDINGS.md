@@ -142,8 +142,8 @@ area first. For an update over BLE with RCSP: `0x11000` (68 KiB).
 So ours is laid out to keep `0x11000` free (`CONFIG_VM_LEAST_SIZE`).
 
 **It works** (2026-12-23): 0.1.1 over a half-finished update, then stock over 0.1.1, then 0.1.1 over stock. A read-back of the
-flash after the first and last matched the build byte for byte. After stock, only its AT replies were checked, besides the loader's
-own CRC check. It goes in two stages:
+flash after the first and last matched the build byte for byte. The restored stock
+application was identical to the first dump. It goes in two stages:
 
 1. The running firmware takes JieLi's update loader (`ota.bin` in the package, 67 KB), stores it in the `VM` area and answers
    `0x80`. The sender must then send RCSP command `0x0B` with data `00`: the BL-1 disconnects by itself and restarts into the
@@ -154,7 +154,8 @@ own CRC check. It goes in two stages:
 What had to be right:
 
 - **The chip key.** The application must be encrypted with the unit's own key. With another, the firmware answers "wrong key"
-  before writing anything. That check looks at `flash.bin`: from the SDK's code, a package without that file skips it (not tried).
+  before writing anything. That check looks at `flash.bin`: a package without that file
+  skips it, which the backup below uses.
 - **Both encrypted sections.** After the application comes a second one, `p11_code.bin` (4128 bytes, own header), encrypted in the same
   stream. The loader checks it too. With only the first one re-encrypted, everything was sent and the result was "file error".
 - **The boot part.** The loader compares the boot entries in the package with the chip's, and if they are the same it leaves the boot
@@ -166,6 +167,19 @@ What had to be right:
 
 If stage 2 fails or the link breaks, the loader stays, also after a power cut, and stage 2 can be repeated. Cutting the power
 while it writes hasn't been tried.
+
+## Backing up over Bluetooth
+
+RCSP has no command to read the flash, and neither has JieLi's update loader. `tools/mkbackup.py` adds one to the loader: a 214-byte
+function (`loader/readflash.c`) behind it, and its address in the loader's command table. The package holds only `ota.bin`, so the stock
+firmware takes it without a chip key. The loader goes into the settings area (`0x2D000` up), so the firmware stays as it was.
+
+On the BL-1 running stock: 90 s for the flash after 20 s for the loader. The application was identical to the wired dump, and
+the chip key found in it was right. The package made from that backup alone then installed 0.1.1.
+
+- The settings and `EXIF` areas are lost to the loader, so a backup made this way doesn't hold their old contents. The unit's address is safe.
+- The BL-1 stays in the loader until a firmware is installed, even if it is the one it already has.
+- This unit had our boot part (one setting differs from stock) during these tests. An unopened one has the stock boot part, which `mkufw.py` keeps.
 
 ## Not known
 

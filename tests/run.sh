@@ -14,5 +14,6 @@ gcc -std=c11 -Wall -Wextra -O1 -I../firmware/src -o "$T/core" test_core.c ../fir
 if [ -f ../dumps/bl1-1.bin ]; then python3 test_mkflash.py ../dumps/bl1-1.bin; m=$?; else m=0; echo "mkflash: skipped, needs a dump"; fi
 U=../build/firmware/jl_isd.ufw
 if [ -f ../dumps/bl1-1.bin ] && [ -f $U ]; then python3 test_mkufw.py ../dumps/bl1-1.bin $U "$T/new.ufw"; u=$?; else u=0; echo "mkufw: skipped, needs a dump and a build"; fi
+if [ -f $U ]; then python3 test_mkbackup.py $U; k=$?; else k=0; echo "mkbackup: skipped, needs a build"; fi
 wait $d; b=$?; wait $w; c=$?; wait $e; l=$?
-[ $a$b$c$l$f$m$u = 0000000 ]
+[ $a$b$c$l$f$m$u$k = 00000000 ]

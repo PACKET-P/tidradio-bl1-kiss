@@ -7,7 +7,7 @@ the stock firmware's own update service (JieLi's RCSP, service `AE00`). The open
 safe.
 
 **Where it stands, 2026-12-23:** the firmware runs, and steps 1 to 8 are done except for the tests listed under 8. Step 9 works in
-all three directions. Next is step 10, a backup of a stock unit over Bluetooth.
+all three directions, and so does the backup of step 10. Next: the tests left under 8 and 9, then step 11.
 
 1. **Check the programming header with a meter.** *Done 2026-12-23, as expected:* `DM` to chip pin 11, `DP` to pin 12, `LDOIN`
    to pin 2, `GND` to pin 5.
@@ -38,12 +38,10 @@ all three directions. Next is step 10, a backup of a stock unit over Bluetooth.
    button, and settings after a reset. aprs.fi's app finds it.
 9. *Done, [FINDINGS.md](FINDINGS.md).* **Update over Bluetooth on the wired unit:** ours to ours, ours to stock, stock to ours. Still to do: cut the power
    while it writes. Breaking the link part way did no harm.
-10. **Back up a stock unit over Bluetooth, and learn its chip key.** The stock firmware can't read out its flash. The idea: a
-    package with only `ota.bin`, holding a small program of ours. It copies the 256 KiB in use to the empty upper half and
-    restarts the stock firmware. This firmware can then read the copy. The chip key is needed before that, so
-    the program has to report it, or do without.
+10. *Done, [FINDINGS.md](FINDINGS.md).* **Back up a stock unit over Bluetooth, and learn its chip key**, before anything of the firmware is
+    overwritten.
 11. **Settings and classic Bluetooth (SPP):** the KISS baud rate and name from a web page; SPP after BLE.
 12. **The web page:** back up, install, restore. It must check that the unit is a BL-1 with known firmware (`AT+GMR`) before
-    sending anything. Needs step 10, and more than one unit tested.
+    sending anything. Needs more than one unit tested.
 
 The BL-1 would only carry KISS: the radio has to speak it on its serial port, as PACKET/P does.

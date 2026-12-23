@@ -5,13 +5,12 @@
 Can the TIDRADIO TD-BL-1 (a Bluetooth to serial adapter for handheld radios) run firmware of our own, with the
 [BLE KISS API](https://github.com/hessu/aprs-specs/blob/master/BLE-KISS-API.md) that aprs.fi and others look for?
 
-**Status, 2026-12-23: it can.** Firmware 0.1.1 runs on one BL-1. It was installed over Bluetooth on top of the stock firmware, and
-the stock firmware was put back the same way. It has the BLE KISS service, and keeps the stock programming service, AT commands
-and name.
+**Status, 2026-12-23: it can.** On one BL-1, over Bluetooth only: the stock firmware was backed up, our firmware 0.1.1 was installed
+from that backup, and the stock firmware was put back. Ours has the BLE KISS service, and keeps the stock programming service, AT
+commands and name.
 
-**Not tested yet:** KISS traffic with a radio, TIDRADIO's app with this firmware, and any BL-1 other than this one.
-**There is no way yet to back up a stock BL-1 without opening it**, and an update needs a value from that backup (the chip key).
-So this isn't ready for other people's units.
+**Not tested yet:** KISS traffic with a radio, TIDRADIO's app with this firmware, a power cut while it writes, and any BL-1 other than
+this one, which has been opened. If an update goes wrong on an unopened unit, there may be no way back without opening it.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what was measured, which chips fit, and what is only a guess
 - [docs/PLAN.md](docs/PLAN.md): the next steps, in order, and what not to do
@@ -21,7 +20,7 @@ So this isn't ready for other people's units.
 
 ## Tools
 
-Only `bl1write.py` and `bleupdate.py` write the flash, and only with `--commit`. Close other programs connected to the BL-1 first: it takes one connection.
+Only `bl1write.py`, `bleupdate.py` and `blestock.py` write to the flash, and only with `--commit`. Close other programs connected to the BL-1 first: it takes one connection.
 
 | | |
 |---|---|
@@ -39,24 +38,31 @@ Only `bl1write.py` and `bleupdate.py` write the flash, and only with `--commit`.
 | `build.sh` | build the firmware in Docker; `docker/` makes the toolchain image, `firmware/` is our code |
 | `tools/blebackup.py MAC OUT.bin` | back up the whole flash over Bluetooth, from a BL-1 running this firmware (86 s) |
 | `tools/mkufw.py` | make a unit's own update package, with this firmware or with the stock one from a backup |
+| `tools/blestock.py`, `tools/mkbackup.py`, `loader/` | back up a BL-1 over Bluetooth whatever firmware it runs |
 | `tools/bleupdate.py MAC FILE.ufw` | install a package over Bluetooth |
 | `tools/mkflash.py` | make a whole flash image, to write over the header |
 | `tools/re/` | disassemble the stock firmware and name its functions |
-| `tests/run.sh` | test the dump and write scripts and the bridge's key code, without hardware |
+| `tests/run.sh` | test the dump and write scripts and the bridge's key code, without hardware; some need a dump or a build |
 
 `at` can also change the BL-1's settings, if it is given a command that does.
 
-## Update over Bluetooth
+## Back up, install, restore
 
-From a backup of the unit as it is now:
+    ./build.sh                                                            # build/firmware/jl_isd.ufw
+    U=build/firmware/jl_isd.ufw
+    tools/mkbackup.py $U READ.ufw                                         # a loader that can read the flash; holds no firmware
+    tools/blestock.py MAC READ.ufw BACKUP.bin --commit                    # back up: about 2 minutes. The BL-1 now waits in the loader
+    tools/jlimage.py BACKUP.bin                                           # all CRCs must be right. Keep this file, and keep it private
+    tools/mkufw.py BACKUP.bin $U NEW.ufw                                  # this firmware, for this unit
+    tools/bleupdate.py MAC NEW.ufw --commit --stage2                      # install: 20 seconds
 
-    ./build.sh                                                                # build/firmware/jl_isd.ufw
-    tools/mkufw.py BACKUP.bin build/firmware/jl_isd.ufw NEW.ufw               # this firmware
-    tools/mkufw.py BACKUP.bin build/firmware/jl_isd.ufw OLD.ufw --app STOCK.bin   # or stock, from a dump of the same unit
-    tools/bleupdate.py MAC NEW.ufw --commit
+To put stock back, or to leave the loader without changing the firmware, make the package with `--app` and a backup that has it:
 
-It takes about 45 seconds. If it stops after stage 1, run it again with `--stage2`: the BL-1 waits in its update loader, also
-after being switched off and on. The LED is dark there, and the button does nothing useful.
+    tools/mkufw.py BACKUP.bin $U OLD.ufw --app BACKUP.bin
+    tools/bleupdate.py MAC OLD.ufw --commit                               # with --stage2 if the BL-1 is already in the loader
+
+If something stops after the loader has started, repeat with `--stage2` (or `--loaded` for `blestock.py`): the BL-1 waits there, also
+after being switched off and on. Its LED is dark then, and the button does nothing useful.
 
 ## Other tools
 
