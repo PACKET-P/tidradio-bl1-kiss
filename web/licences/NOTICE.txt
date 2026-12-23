@@ -1,0 +1,29 @@
+KISS firmware for the TIDRADIO BL-1: licences
+=============================================
+
+This project's own code: the KISS firmware, the flash-reading command and this web page
+  Copyright (c) 2026 The PACKET/P Authors. MIT licence, see MIT.txt.
+  Source: https://github.com/PACKET-P/tidradio-bl1-kiss
+
+JieLi's AC63 Bluetooth SDK, v2.3.0 (in firmware/kiss.ufw and firmware/backup.ufw)
+  Copyright (c) JIELI. Apache License 2.0, see Apache-2.0.txt.
+  Source: https://github.com/Jieli-Tech/fw-AC63_BT_SDK
+
+  Both files contain compiled code from this SDK. Changed by The PACKET/P Authors, 2026:
+  - kiss.ufw: built from the SDK's example "spp_and_le", with our program in place of the example's and other settings. The
+    libraries, the boot loader and the update loader in it are JieLi's, unchanged.
+  - backup.ufw: JieLi's Bluetooth update loader, modified. A command that reads the flash was added to it.
+
+FreeRTOS 9.0.0 (in the SDK's libraries)
+  Copyright (C) 2016 Real Time Engineers Ltd. GNU General Public License version 2, with the FreeRTOS exception.
+  Licence and source: https://www.freertos.org and https://github.com/FreeRTOS/FreeRTOS-Kernel
+  JieLi supplies its version already compiled; we don't have the source of any changes they made.
+
+BTstack (in the SDK's Bluetooth library)
+  Names in the library suggest that it contains or derives from BlueKitchen's BTstack. The SDK doesn't say so, or on what terms.
+  See https://github.com/bluekitchen/btstack
+
+Bootstrap (this web page's style)
+  Copyright 2011-2026 The Bootstrap Authors. MIT licence, see ../vendor/bootstrap/LICENSE.
+
+This project isn't connected with or endorsed by TIDRADIO or JieLi. Their names are used only to say what this is for and what is in it.

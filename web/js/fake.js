@@ -47,7 +47,7 @@ export class FakeBl1 {
     if (s === "AT+RST") { l.close(); this.stuck = false; this.cfg.live = { ...c }; return; }
     if (s === "AT+NAME?") t(`\r\n+NAME: ${(c.live || c).name}\r\nOK`); else if (s === "AT+BAUD?") t(`+BAUD: ${{ 2: 9600, 5: 38400, 6: 57600, 7: 115200 }[c.code]}bps\r\nOK`);
     else if (s.startsWith("AT+NAME=")) { c.name = v; t("\r\nOK"); } else if (s.startsWith("AT+BAUD=")) { if ("2567".includes(v)) c.code = Number(v); t("\r\nOK\0\0\0"); }
-    else if (s === "AT+GMR") t(`+VERSION: TID BLE SLAVE Module ${l.fw.ver} \r\nOK`); else if (s === "AT+BATV?") t(`\r\n+BATV: ${this.battery}\r\nOK`);
+    else if (s === "AT+GMR") t(`+VERSION: TID BLE SLAVE Module ${l.fw.ver} \r\nOK`); else if (s === "AT+BATV?") t(`\r\n+BATV: ${this.unmeasured-- > 0 ? 0 : this.battery}\r\nOK`);
     else if (l.fw.kiss && s === "AT+KISSVER?") t(`+KISSVER: ${l.fw.kiss}\r\nOK`); else if (l.fw.kiss && s === "AT+KISSBAUD?") t(`+KISSBAUD: ${c.kiss}\r\nOK`);
     else if (l.fw.kiss && s.startsWith("AT+KISSBAUD=")) { c.kiss = Number(v); t("\r\nOK"); } else l.say("ff21", new Uint8Array(Math.min(20, d.length)));
   }

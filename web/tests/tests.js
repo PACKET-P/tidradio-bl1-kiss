@@ -46,6 +46,9 @@ export const tests = {
     const w = new Unit(t.dev, { store: mem(), pause: quick }); await w.identify(); await w.loader(D.backup); t.dev.flash.fill(255, 0x1400, 0x1500); const q = await w.probe(); eq(q.key, undefined, "no key known"); checkSame(b.info, b.image, q);
   },
   async "another BL-1's backup is refused"() { const t = make(); await t.u.identify(); await t.u.loader(D.backup); const p = await t.u.probe(), o = D.stock.slice(); o[0x3EF03] ^= 1; await fails(() => checkSame(J.inspect(o), o, p), /another BL-1/); },
+  async "battery: 0 until the first measurement"() {
+    let t = make(); t.dev.unmeasured = 2; eq((await t.u.identify()).battery, 90, "battery"); t = make(); t.dev.battery = 0; eq((await t.u.identify()).battery, 0, "an empty one");
+  },
   async "unknown firmware, low battery, wrong boot loader"() {
     const x = D.stock.slice(); x.set(F.image({ text: "TID BLE SLAVE Module Ver1008 ", key: F.KEY })); let t = make(x); eq((await t.u.identify()).known, false); await fails(() => t.u.loader(D.backup), /doesn't know/);
     t = make(); t.dev.battery = 12; await t.u.identify(); await fails(() => t.u.loader(D.backup), /Charge/); eq(t.dev.blocks, 0, "blocks sent");

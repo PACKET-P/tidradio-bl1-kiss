@@ -38,7 +38,10 @@ export class Unit {
     if (!i.loader) {
       const get = async (c, re) => re.exec(await this.at(c))?.[1] ?? null;
       i.version = await get("AT+GMR", /VERSION: .*?(Ver\S+)/); i.kiss = await get("AT+KISSVER?", /KISSVER: (\S+)/); i.name = await get("AT+NAME?", /NAME: (.*?)[\r\n]/);
-      i.baud = Number(await get("AT+BAUD?", /BAUD: (\d+)/)); i.battery = await get("AT+BATV?", /BATV: (\d+)/); i.battery = i.battery === null ? null : Number(i.battery);
+      i.baud = Number(await get("AT+BAUD?", /BAUD: (\d+)/)); 
+      for (let t = 0; t < 5; t++) {            // stock answers 0 after a start, until it has measured for the first time
+        if (t) await this.pause(1500); i.battery = await get("AT+BATV?", /BATV: (\d+)/); i.battery = i.battery === null ? null : Number(i.battery); if (i.battery !== 0) break;
+      }
       i.kissBaud = i.kiss ? Number(await get("AT+KISSBAUD?", /KISSBAUD: (\d+)/)) : null; i.known = i.version === KNOWN;
       this.before = { name: i.name, baud: i.baud, kissBaud: i.kissBaud };
     }

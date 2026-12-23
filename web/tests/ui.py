@@ -78,6 +78,11 @@ class Dev extends EventTarget { id = "mock"; name = "TIDRADIO KIT"; l = null;
     getPrimaryServices: () => one(async () => ["ff", "ae"].map(p => ({ uuid: long(p + "00"), getCharacteristics: () => one(async () => [...this.l.chars].filter(k => k.startsWith(p)).map(k => { const l = this.l, w = b => one(() => l.write(k, b)),
       c = Object.assign(new EventTarget(), { uuid: long(k), writeValueWithResponse: w, writeValueWithoutResponse: w, startNotifications: () => one(async () => l.listen(k, d => { c.value = new DataView(d.buffer, d.byteOffset, d.byteLength); c.dispatchEvent(new Event("characteristicvaluechanged")); })) }); return c; })) }))) } }
 Object.defineProperty(navigator, "bluetooth", { value: { async requestDevice(o) { window.asked = o; F = await import("/js/fake.js"); dev = window.fakeBl1 = new F.FakeBl1(window.dump ? Uint8Array.from(atob(window.dump), c => c.charCodeAt(0)) : F.demo("0").stock); const { inspect } = await import("/js/jl.js"); dev.key = inspect(dev.flash).key; return new Dev(); } } });"""
+def layout_and_licences(g):                    # as a visitor sees it, without the demo's note
+    if not os.path.exists(B): return "skipped: no build/web"
+    u = serve(B); g.goto(u); box = lambda s: g.locator(s).bounding_box(); a, c, p = box("main > .alert-warning"), box("#h-unit"), box("#photo")
+    assert p["y"] + p["height"] <= a["y"] and abs(a["width"] - c["width"]) < 4 and abs(p["x"] + p["width"] / 2 - a["x"] - a["width"] / 2) < 2, (a, c, p); shot(g, "8-plain")
+    for f in "NOTICE", "Apache-2.0", "MIT": assert g.request.get(u + "licences/" + f + ".txt").ok, f
 def built_site(g):                             # the built page and its firmware, through a made-up navigator.bluetooth, at the real pace
     if not os.path.exists(B): return "skipped: no build/web"
     if not os.path.exists(DUMP): return "skipped: no dump of a stock unit"

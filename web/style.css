@@ -3,9 +3,7 @@
 /* What Bootstrap doesn't have */
 [hidden] { display: none !important; }
 .page { max-width: 44rem; }
-#photo { width: 8.5rem; height: auto; }
-.page > .alert { overflow: hidden; }   /* beside the photo, not under it */
-@media (max-width: 36rem) { #photo { width: 6rem; } .page > .alert { clear: both; } }
+#photo { width: 10rem; height: auto; }
 .card-header.h5 { margin: 0; }
 dd { overflow-wrap: anywhere; }
 summary { cursor: pointer; }

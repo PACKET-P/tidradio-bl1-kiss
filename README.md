@@ -29,7 +29,8 @@ It works on the one BL-1 it was tried on (2026-12-23). To try it, after `./build
     python3 -m http.server -d build/web 8000      # then open http://localhost:8000, or http://localhost:8000/?demo for the simulated BL-1
 
 Web Bluetooth needs `localhost` or HTTPS. The page needs no server of its own, and sends nothing anywhere.
-**Before putting it on a public site:** the built page contains JieLi's update loader and libraries from their SDK. Check that their licence allows that.
+The built page contains compiled code from JieLi's SDK (Apache 2.0) and what that includes: see
+[web/licences/NOTICE.txt](web/licences/NOTICE.txt), which goes with it.
 
 It uses [Bootstrap](https://getbootstrap.com) (MIT), kept in `web/vendor`. Its tests need Python's playwright with Chromium: `web/tests/run.py` (packages, protocol, broken updates) and `web/tests/ui.py` (the page).
 
@@ -108,4 +109,4 @@ TIDRADIO's firmware or a unit's chip key.
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). Built firmware also contains JieLi's and others' code: [web/licences/NOTICE.txt](web/licences/NOTICE.txt).
