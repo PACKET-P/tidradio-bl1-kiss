@@ -41,7 +41,7 @@ def settings(g):
     g.wait_for_function("document.querySelector('#saved').textContent == 'Saved.'"); idle(g); has(text(g, "#info"), "Hut"); assert g.evaluate("[fakeBl1.cfg.name, fakeBl1.cfg.code, fakeBl1.cfg.kiss]") == ["Hut", 2, 1200]
     g.fill("#name", "Hütte"); g.click("#settings button"); g.wait_for_function("document.querySelector('#saved').textContent.includes('plain letters')")
     g.fill("#name", "Hut"); idle(g); g.click("#settings button"); g.wait_for_function("document.querySelector('#saved').textContent == 'Nothing to save.'")
-def settings_of_stock(g): connect(g); assert g.is_visible("#name") and not g.is_visible("#kissbaud")
+def settings_of_stock(g): connect(g); assert not g.is_visible("#nobattery") and g.is_visible("#name") and not g.is_visible("#kissbaud")
 def low_battery(g):
     connect(g, "f.battery = 12;"); has(text(g, "#low"), "level of 12%"); assert g.is_disabled("#install"); shot(g, "4-low")      # the reading can be wrong, so it can be overruled
     g.check("#charged"); assert g.is_enabled("#install"); g.uncheck("#charged"); assert g.is_disabled("#install"); g.check("#charged")
@@ -84,7 +84,7 @@ def layout_and_licences(g):                    # as a visitor sees it, without t
     assert p["y"] + p["height"] <= a["y"] and abs(a["width"] - c["width"]) < 4 and abs(p["x"] + p["width"] / 2 - a["x"] - a["width"] / 2) < 2, (a, c, p); shot(g, "8-plain")
     for f in "NOTICE", "Apache-2.0", "MIT": assert g.request.get(u + "licences/" + f + ".txt").ok, f
 def unknown_battery(g):                         # a second connection to stock
-    connect(g); g.click("#connect"); g.wait_for_function("document.querySelector('#info').innerText.includes('unknown')"); idle(g); assert not g.is_visible("#low") and g.is_enabled("#install"); has(text(g, "#what"), "make sure")
+    connect(g); g.click("#connect"); g.wait_for_function("document.querySelector('#info').innerText.includes('unknown')"); idle(g); assert not g.is_visible("#low") and g.is_enabled("#install"); has(text(g, "#nobattery"), "fully charged"); shot(g, "9-unknown")
 def the_year(g): g.clock.set_fixed_time("2031-05-01T12:00:00Z"); g.goto(U); g.wait_for_function("document.querySelector('footer').innerText.includes('M9RLD - 2031')")
 def built_site(g):                             # the built page and its firmware, through a made-up navigator.bluetooth, at the real pace
     if not os.path.exists(B): return "skipped: no build/web"

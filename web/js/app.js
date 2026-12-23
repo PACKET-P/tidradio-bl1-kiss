@@ -23,14 +23,14 @@ async function firmware() {                    // the two packages this page ins
 function controls() { for (const b of document.querySelectorAll("button, #file, form input, form select")) if (!b.closest("#save") && b.id !== "copy") b.disabled = busy || b.id === "connect" && !demo && !supported() || ["install", "restore"].includes(b.id) && low() && !$("charged").checked; $("charged").disabled = busy; }
 const low = () => { const i = unit?.info; return !!i && !i.loader && i.battery !== null && i.battery < 20; };
 function render() {
-  const i = unit?.info; show("info", i); show("actions", i); show("settings", i && !i.loader && i.known); show("hint", !i); $("connect").textContent = i ? "Connect again" : "Connect"; $("connect").className = i ? "btn btn-outline-secondary" : "btn btn-primary";
+  const i = unit?.info; show("info", i); show("nobattery", i && !i.loader && !i.kiss && i.battery === null); show("actions", i); show("settings", i && !i.loader && i.known); show("hint", !i); $("connect").textContent = i ? "Connect again" : "Connect"; $("connect").className = i ? "btn btn-outline-secondary" : "btn btn-primary";
   if (!i) return;
   const rows = i.loader ? [["Firmware", "none running: it is waiting in its update loader"]] :
     [["Firmware", i.kiss ? `KISS ${i.kiss}` : `TIDRADIO ${i.version || "unknown"}`], ["Name", i.name], ["Battery", i.battery === null ? "unknown" : `${i.battery}%`]];
   $("info").replaceChildren(...rows.flatMap(([a, b]) => [Object.assign(document.createElement("dt"), { className: "col-sm-3", textContent: a }), Object.assign(document.createElement("dd"), { className: "col-sm-9", textContent: b ?? "unknown" })]));
   const can = i.loader || i.known;
   $("what").textContent = !can ? `This page only knows TIDRADIO's firmware ${KNOWN}. This BL-1 has another one, so it is left alone.` : i.loader ? "An installation or a backup wasn't finished. You can go on from here." : i.kiss === fw.version ? "This is the newest KISS firmware." :
-    i.kiss ? "Updating takes about a minute." : "The original firmware is backed up before installing the modified KISS firmware. This takes around 3 minutes." + (i.battery === null ? " The battery level can't be read, so make sure the BL-1 is charged." : "");
+    i.kiss ? "Updating takes about a minute." : "The original firmware is backed up before installing the modified KISS firmware. This takes around 3 minutes.";
   $("install").textContent = i.loader ? "Continue" : i.kiss ? `Update to ${fw.version}` : "Back up"; show("low", can && low()); $("level").textContent = i.battery; show("install", can && i.kiss !== fw.version); show("restore", can && (i.loader || i.kiss));
   if (!i.loader) {
     const fill = (id, l, v) => { $(id).replaceChildren(...(l.includes(v) ? l : [v, ...l]).map(b => new Option(b, b, false, b === v))); };
