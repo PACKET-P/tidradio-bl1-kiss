@@ -22,11 +22,11 @@ async function firmware() {                    // the two packages this page ins
 // ---- what is shown ----
 function controls() { for (const b of document.querySelectorAll("button, #file, form input, form select")) if (!b.closest("#save") && b.id !== "copy") b.disabled = busy || b.id === "connect" && !demo && !supported(); }
 function render() {
-  const i = unit?.info; show("info", i); show("actions", i); show("settings", i && !i.loader && i.known); show("hint", !i); $("connect").textContent = i ? "Connect again" : "Connect"; $("connect").className = i ? "" : "main";
+  const i = unit?.info; show("info", i); show("actions", i); show("settings", i && !i.loader && i.known); show("hint", !i); $("connect").textContent = i ? "Connect again" : "Connect"; $("connect").className = i ? "btn btn-outline-secondary" : "btn btn-primary";
   if (!i) return;
   const rows = i.loader ? [["Firmware", "none running: it is waiting in its update loader"]] :
     [["Firmware", i.kiss ? `KISS ${i.kiss}` : `TIDRADIO ${i.version || "unknown"}`], ["Name", i.name], ["Battery", i.battery === null ? "unknown" : `${i.battery}%`]];
-  $("info").replaceChildren(...rows.flatMap(([a, b]) => [Object.assign(document.createElement("dt"), { textContent: a }), Object.assign(document.createElement("dd"), { textContent: b ?? "unknown" })]));
+  $("info").replaceChildren(...rows.flatMap(([a, b]) => [Object.assign(document.createElement("dt"), { className: "col-sm-3", textContent: a }), Object.assign(document.createElement("dd"), { className: "col-sm-9", textContent: b ?? "unknown" })]));
   const low = i.battery !== null && i.battery < 20 && !i.loader, can = i.loader || i.known;
   $("what").textContent = !can ? `This page only knows TIDRADIO's firmware ${KNOWN}. This BL-1 has another one, so it is left alone.` : low ? "Charge the BL-1 to at least 20% first, then connect again." :
     i.loader ? "An installation or a backup wasn't finished. You can go on from here." : i.kiss === fw.version ? "This is the newest KISS firmware." :
@@ -38,12 +38,12 @@ function render() {
   }
 }
 function start(title, names) {
-  $("h-work").textContent = title; $("steps").replaceChildren(...names.map(n => Object.assign(document.createElement("li"), { textContent: n }))); $("result").textContent = ""; $("result").className = ""; show("save", false); show("work"); show("keep");
+  $("h-work").textContent = title; $("steps").replaceChildren(...names.map(n => Object.assign(document.createElement("li"), { className: "list-group-item", textContent: n }))); $("result").textContent = ""; $("result").className = ""; show("save", false); show("work"); show("keep");
   $("work").scrollIntoView({ block: "nearest" });
 }
-function step(n, bar = false) { [...$("steps").children].forEach((l, i) => { l.className = i < n ? "done" : i === n ? "now" : ""; i === n ? l.setAttribute("aria-current", "step") : l.removeAttribute("aria-current"); }); show("bar", bar); $("bar").value = 0; if ($("steps").children[n]) log($("steps").children[n].textContent); }
-const progress = v => { $("bar").value = v; };
-function end(text, good) { show("bar", false); show("keep", false); show("save", false); $("result").textContent = text; $("result").className = good ? "ok" : "error"; if (!good) $("steps").querySelector(".now")?.setAttribute("class", "fail"); log(text); }
+function step(n, bar = false) { [...$("steps").children].forEach((l, i) => { l.className = "list-group-item " + (i < n ? "done" : i === n ? "now" : ""); i === n ? l.setAttribute("aria-current", "step") : l.removeAttribute("aria-current"); }); show("bar", bar); progress(0); if ($("steps").children[n]) log($("steps").children[n].textContent); }
+const progress = v => { const p = Math.round(v * 100); $("bar").setAttribute("aria-valuenow", p); $("bar").firstElementChild.style.width = p + "%"; };
+function end(text, good) { show("bar", false); show("keep", false); show("save", false); $("result").textContent = text; $("result").className = good ? "ok alert alert-success mb-0" : "error alert alert-danger mb-0"; if (!good) $("steps").querySelector(".now")?.setAttribute("class", "list-group-item fail"); log(text); }
 async function run(f, fail) {                  // one thing at a time, with the screen kept on
   if (busy) return; busy = true; controls();
   try { lock = await navigator.wakeLock?.request("screen"); } catch { /* only a nicety */ }
@@ -108,4 +108,4 @@ async function again(m) {                     // what is the BL-1 running now? I
 $("have").onchange = e => { $("go").disabled = !e.target.checked; };
 $("settings").onsubmit = e => { e.preventDefault(); $("saved").textContent = ""; run(async () => { $("saved").textContent = "Saving…"; const n = await unit.settings({ name: $("name").value, baud: Number($("baud").value), kissBaud: Number($("kissbaud").value) || null }); $("saved").textContent = n ? "Saved." : "Nothing to save."; }, m => { $("saved").textContent = m; }); };
 $("copy").onclick = () => navigator.clipboard.writeText(lines.join("\n"));
-show("demo", demo); show("unsupported", !demo && !supported()); controls(); firmware().then(f => { $("version").textContent = `· KISS ${f.version}`; }, e => log(e.message));
+show("demo", demo); show("unsupported", !demo && !supported()); controls(); firmware().then(f => { $("version").textContent = `KISS ${f.version}`; }, e => log(e.message));

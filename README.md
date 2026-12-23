@@ -29,7 +29,7 @@ It has only been tested with a simulated BL-1 so far. To try it, after `./build.
 Web Bluetooth needs `localhost` or HTTPS. The page needs no server of its own, and sends nothing anywhere.
 **Before putting it on a public site:** the built page contains JieLi's update loader and libraries from their SDK. Check that their licence allows that.
 
-Its tests need Python's playwright with Chromium: `web/tests/run.py` (packages, protocol, broken updates) and `web/tests/ui.py` (the page).
+It uses [Bootstrap](https://getbootstrap.com) (MIT), kept in `web/vendor`. Its tests need Python's playwright with Chromium: `web/tests/run.py` (packages, protocol, broken updates) and `web/tests/ui.py` (the page).
 
 ## Tools
 

@@ -5,62 +5,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>KISS firmware for the TIDRADIO BL-1</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/bootstrap/bootstrap.min.css">
 <link rel="stylesheet" href="style.css">
+<script src="js/theme.js"></script>
 </head>
-<body>
-<main>
-  <h1>KISS firmware for the TIDRADIO BL-1</h1>
+<body class="bg-body-tertiary">
+<nav class="navbar bg-primary" data-bs-theme="dark"><div class="container page"><span class="navbar-brand mb-0">BL-1 KISS</span><span class="navbar-text text-white" id="version"></span></div></nav>
+<main class="container page py-4">
+  <h1 class="h2">KISS firmware for the TIDRADIO BL-1</h1>
   <p>Makes the BL-1 programming adapter work as a Bluetooth KISS interface for apps such as aprs.fi. It keeps working for programming radios.</p>
-  <p class="note"><strong>Experimental.</strong> Tried on one BL-1 so far. If something goes wrong, the adapter may have to be opened to repair it.</p>
-  <p class="note bad" id="unsupported" hidden>This browser can't use Bluetooth. Open this page in Chrome or Edge on a computer or an Android phone.</p>
-  <p class="note" id="demo" hidden>Demo: this is a simulated BL-1. Nothing real is changed.</p>
+  <div class="alert alert-warning"><strong>Experimental.</strong> Tried on one BL-1 so far. If something goes wrong, the adapter may have to be opened to repair it.</div>
+  <div class="alert alert-danger" id="unsupported" hidden>This browser can't use Bluetooth. Open this page in Chrome or Edge on a computer or an Android phone.</div>
+  <div class="alert alert-info" id="demo" hidden>Demo: this is a simulated BL-1. Nothing real is changed.</div>
 
-  <section aria-labelledby="h-unit">
-    <h2 id="h-unit">Your BL-1</h2>
-    <p id="hint">Switch it on, charge it to at least 20%, and close other apps that use it. It may show up in the list without a name.</p>
-    <dl id="info" hidden></dl>
-    <p class="row"><button id="connect" class="main">Connect</button></p>
-  </section>
-
-  <section id="actions" aria-labelledby="h-fw" hidden>
-    <h2 id="h-fw">Firmware</h2>
-    <p id="what"></p>
-    <p class="row"><button id="install" class="main"></button><button id="restore">Put the original back…</button><input id="file" type="file" accept=".bin" hidden></p>
-  </section>
-
-  <section id="work" aria-labelledby="h-work" hidden>
-    <h2 id="h-work"></h2>
-    <ol id="steps"></ol>
-    <progress id="bar" max="1" value="0" aria-labelledby="h-work" hidden></progress>
-    <p id="keep" hidden>Keep this page open and the BL-1 switched on.</p>
-    <div id="save" hidden>
-      <p>The backup is in your downloads as <strong id="fname"></strong>. <strong>It is the only way back to the original firmware</strong>, and works only for this BL-1. Keep it, and don't share it.</p>
-      <p><label><input type="checkbox" id="have"> I have checked that the file is there</label></p>
-      <p class="row"><button id="go" class="main" disabled></button><button id="again">Save it again</button><button id="stay">Keep the firmware it has</button></p>
+  <section class="card mb-3" aria-labelledby="h-unit">
+    <h2 class="card-header h5" id="h-unit">Your BL-1</h2>
+    <div class="card-body">
+      <p id="hint">Switch it on, charge it to at least 20%, and close other apps that use it. It may show up in the list without a name.</p>
+      <dl class="row mb-2" id="info" hidden></dl>
+      <button id="connect" class="btn btn-primary">Connect</button>
     </div>
-    <p id="result" role="status"></p>
   </section>
 
-  <form id="settings" aria-labelledby="h-set" hidden>
-    <h2 id="h-set">Settings</h2>
-    <label for="name">Name</label>
-    <input id="name" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="d-name">
-    <small id="d-name">TIDRADIO's app may look for “TIDRADIO KIT”.</small>
-    <label for="baud">Baud rate for programming</label>
-    <select id="baud" aria-describedby="d-baud"></select>
-    <small id="d-baud">TIDRADIO's app sets this to suit the radio.</small>
-    <div id="kiss-only">
-      <label for="kissbaud">Baud rate for KISS</label>
-      <select id="kissbaud" aria-describedby="d-kiss"></select>
-      <small id="d-kiss">Must match the radio. Used while a KISS app is connected.</small>
+  <section class="card mb-3" id="actions" aria-labelledby="h-fw" hidden>
+    <h2 class="card-header h5" id="h-fw">Firmware</h2>
+    <div class="card-body">
+      <p id="what"></p>
+      <div class="d-flex flex-wrap gap-2"><button id="install" class="btn btn-primary"></button><button id="restore" class="btn btn-outline-secondary">Put the original back…</button><input id="file" type="file" accept=".bin" hidden></div>
     </div>
-    <p class="row"><button class="main">Save settings</button><span id="saved" role="status"></span></p>
+  </section>
+
+  <section class="card mb-3" id="work" aria-labelledby="h-work" hidden>
+    <h2 class="card-header h5" id="h-work"></h2>
+    <ol class="list-group list-group-flush" id="steps"></ol>
+    <div class="card-body">
+      <div class="progress mb-3" id="bar" role="progressbar" aria-labelledby="h-work" aria-valuemin="0" aria-valuemax="100" hidden><div class="progress-bar"></div></div>
+      <p class="mb-0" id="keep" hidden>Keep this page open and the BL-1 switched on.</p>
+      <div id="save" hidden>
+        <p>The backup is in your downloads as <strong id="fname"></strong>. <strong>It is the only way back to the original firmware</strong>, and works only for this BL-1. Keep it, and don't share it.</p>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="have"><label class="form-check-label" for="have">I have checked that the file is there</label></div>
+        <div class="d-flex flex-wrap gap-2"><button id="go" class="btn btn-primary" disabled></button><button id="again" class="btn btn-outline-secondary">Save it again</button><button id="stay" class="btn btn-outline-secondary">Keep the firmware it has</button></div>
+      </div>
+      <div id="result" role="status"></div>
+    </div>
+  </section>
+
+  <form class="card mb-3" id="settings" aria-labelledby="h-set" hidden>
+    <h2 class="card-header h5" id="h-set">Settings</h2>
+    <div class="card-body">
+      <div class="mb-3">
+        <label class="form-label" for="name">Name</label>
+        <input class="form-control" id="name" maxlength="32" autocomplete="off" spellcheck="false" aria-describedby="d-name">
+        <div class="form-text" id="d-name">TIDRADIO's app may look for “TIDRADIO KIT”.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="baud">Baud rate for programming</label>
+        <select class="form-select" id="baud" aria-describedby="d-baud"></select>
+        <div class="form-text" id="d-baud">TIDRADIO's app sets this to suit the radio.</div>
+      </div>
+      <div class="mb-3" id="kiss-only">
+        <label class="form-label" for="kissbaud">Baud rate for KISS</label>
+        <select class="form-select" id="kissbaud" aria-describedby="d-kiss"></select>
+        <div class="form-text" id="d-kiss">Must match the radio. Used while a KISS app is connected.</div>
+      </div>
+      <div class="d-flex flex-wrap gap-3 align-items-center"><button class="btn btn-primary">Save settings</button><span id="saved" role="status"></span></div>
+    </div>
   </form>
 
-  <details><summary>Log</summary><p class="row"><button id="copy">Copy</button></p><pre id="log"></pre></details>
-  <footer><a href="https://github.com/PACKET-P/tidradio-bl1-kiss">Source and documentation</a> <span id="version"></span></footer>
+  <details class="card mb-3"><summary class="card-header">Log</summary><div class="card-body"><button id="copy" class="btn btn-sm btn-outline-secondary mb-2">Copy</button><pre id="log" class="small mb-0"></pre></div></details>
+  <footer class="small"><a href="https://github.com/PACKET-P/tidradio-bl1-kiss">Source and documentation</a></footer>
 </main>
 <script type="module" src="js/app.js"></script>
 </body>
