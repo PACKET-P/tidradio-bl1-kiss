@@ -23,7 +23,7 @@ this one, which has been opened. If an update goes wrong on an unopened unit, th
 ## The web page
 
 `web/` is a page for Chrome or Edge that backs up, installs, updates and restores over Web Bluetooth, and changes the name and baud rates.
-It has only been tested with a simulated BL-1 so far. To try it, after `./build.sh`:
+It works on the one BL-1 it was tried on (2026-12-23). To try it, after `./build.sh`:
 
     web/build.sh                                  # build/web: the page and the firmware
     python3 -m http.server -d build/web 8000      # then open http://localhost:8000, or http://localhost:8000/?demo for the simulated BL-1

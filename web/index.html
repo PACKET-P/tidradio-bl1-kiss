@@ -15,8 +15,8 @@
 <body class="bg-body-tertiary">
 <nav class="navbar bg-primary" data-bs-theme="dark"><div class="container page"><span class="navbar-brand mb-0">BL-1 KISS</span><span class="navbar-text text-white" id="version"></span></div></nav>
 <main class="container page py-4">
-  <img class="float-end ms-3 mb-3 rounded" id="photo" src="bl1.jpg" width="282" height="328" alt="The TIDRADIO BL-1, a small black box with a two-pin radio plug">
   <h1 class="h2">KISS firmware for the TIDRADIO BL-1</h1>
+  <img class="float-end ms-3 mb-3 rounded" id="photo" src="bl1.jpg" width="282" height="328" alt="The TIDRADIO BL-1, a small black box with a two-pin radio plug">
   <p>Adds KISS over BLE support to the TIDRADIO BL-1 programming adapter for apps such as <a href="https://aprs.fi/page/app_support">aprs.fi</a>.</p>
   <div class="alert alert-warning"><strong>Experimental.</strong> Backing up, flashing and restoring the firmware has only been tested against one device - use at your own risk.</div>
   <div class="alert alert-danger" id="unsupported" hidden>This browser can't use Bluetooth. Open this page in Chrome or Edge on a computer or an Android phone.</div>
@@ -25,7 +25,7 @@
   <section class="card mb-3" aria-labelledby="h-unit">
     <h2 class="card-header h5" id="h-unit">Your BL-1</h2>
     <div class="card-body">
-      <p id="hint">Switch it on, charge it to at least 20%, and close other apps that use it. It may show up in the list without a name.</p>
+      <p id="hint">Power on the adapter and close any other apps using it. Then click Connect and select it in the list. It is normally called “TIDRADIO KIT”, but may show up without a name.</p>
       <dl class="row mb-2" id="info" hidden></dl>
       <button id="connect" class="btn btn-primary">Connect</button>
     </div>
@@ -36,7 +36,7 @@
     <div class="card-body">
       <p id="what"></p>
       <div class="alert alert-warning" id="low" hidden>
-        <p>The BL-1 reports a battery level of <span id="level"></span>%. This reading can be wrong. If the power fails during an installation, the BL-1 may have to be opened to repair it.</p>
+        <p>The BL-1 reports a battery level of <span id="level"></span>%, which may well be incorrect. Power failure during flashing may brick the device.</p>
         <div class="form-check"><input class="form-check-input" type="checkbox" id="charged"><label class="form-check-label" for="charged">It is charged, or plugged into a charger</label></div>
       </div>
       <div class="d-flex flex-wrap gap-2"><button id="install" class="btn btn-primary"></button><button id="restore" class="btn btn-outline-secondary">Put the original back…</button><input id="file" type="file" accept=".bin" hidden></div>
@@ -52,7 +52,7 @@
       <div id="save" hidden>
         <p>The backup is in your downloads as <strong id="fname"></strong>. <strong>It is the only way back to the original firmware</strong>, and works only for this BL-1. Keep it, and don't share it.</p>
         <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="have"><label class="form-check-label" for="have">I have checked that the file is there</label></div>
-        <div class="d-flex flex-wrap gap-2"><button id="go" class="btn btn-primary" disabled></button><button id="again" class="btn btn-outline-secondary">Save it again</button><button id="stay" class="btn btn-outline-secondary">Keep the firmware it has</button></div>
+        <div class="d-flex flex-wrap gap-2"><button id="go" class="btn btn-primary" disabled></button><button id="again" class="btn btn-outline-secondary">Save it again</button><button id="stay" class="btn btn-outline-secondary">Skip</button></div>
       </div>
       <div id="result" role="status"></div>
     </div>
