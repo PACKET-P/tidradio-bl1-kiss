@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define BL1_KISS_VERSION "0.1.1"
+#define BL1_KISS_VERSION "0.1.2"
 #define BL1_STOCK_VERSION "TID BLE SLAVE Module Ver1007 "   // what AT+GMR says; TIDRADIO's app may look at it
 #define BL1_DEFAULT_NAME "TIDRADIO KIT"
 #define BL1_DEFAULT_CODE 7                                  // 115200

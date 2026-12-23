@@ -161,12 +161,27 @@ What had to be right:
 - **The boot part.** The loader compares the boot entries in the package with the chip's, and if they are the same it leaves the boot
   part alone. `mkufw.py` always packs the unit's own, so an update shouldn't touch it. A consequence: stock restored over
   Bluetooth keeps our reset-button setting in `isd_config.ini`. Only the wires put back every byte.
-- **Lost answers.** While it erases, the loader now and then misses an answer and waits for ever (3 of 9 tries).
-  `bleupdate.py` now sends it again after 3 seconds. No stall has happened since, so that is untested on the BL-1; repeating stage 2
-  did work.
+- **Lost answers.** While it erases, the loader now and then misses an answer (3 of the first 9 tries). It waits for a block for 2 seconds,
+  then goes on without it, and its final check fails. `bleupdate.py` repeats the last two answers after 0.8 s of silence, which
+  cures it during the erase. An answer lost later can still spoil the update; then stage 2 is repeated from the start.
 
-If stage 2 fails or the link breaks, the loader stays, also after a power cut, and stage 2 can be repeated. Cutting the power
-while it writes hasn't been tried.
+What was broken on purpose (`tests/hardware/breakcheck.py`), and what came of it:
+
+| | |
+|---|---|
+| Link cut while the loader is being stored | the firmware runs on; a new update worked after reconnecting, but the first try once got no answer. The tool then restarts the BL-1, which hasn't been needed since |
+| Link cut while it erases, in the middle, and near the end | the loader is there again, and starts over |
+| Link cut after the last block, before the result is asked for | the loader finishes by itself and starts the new firmware |
+| Answers left out during the erase | repeated in time; success |
+| An answer left out in the middle | "file error"; the second try succeeds |
+
+**Repeated** (`tests/hardware/cycles.sh`), stock and 0.1.2 in turn: 10 installs of 10 succeeded, both stages in about 40 s. One of them needed
+three retries and took 110 s; why isn't known, its log wasn't kept. The last six had no retries or repeated answers. Afterwards the boot part
+was still the original and the application matched the build.
+
+**Cutting the power while it writes hasn't been tried.**
+
+A firmware refuses an update with the same version of itself ("same file").
 
 ## Backing up over Bluetooth
 
@@ -179,7 +194,19 @@ the chip key found in it was right. The package made from that backup alone then
 
 - The settings and `EXIF` areas are lost to the loader, so a backup made this way doesn't hold their old contents. The unit's address is safe.
 - The BL-1 stays in the loader until a firmware is installed, even if it is the one it already has.
-- This unit had our boot part (one setting differs from stock) during these tests. An unopened one has the stock boot part, which `mkufw.py` keeps.
+- Done again after the whole stock image, boot part included, had been put back over the wires: the backup's boot part and application were
+  identical to the first dump, and the update left the boot part alone.
+
+## Compared with stock (2026-12-23)
+
+`tests/hardware/appcheck.py` sends what TIDRADIO's web app sends, and some nonsense, at all four baud rates. Stock and 0.1.2 gave the same bytes
+back every time. The one difference: stock restarts on `AT+RST` without confirming the write, ours confirms it first. The services are the
+same too, plus KISS. The app itself hasn't been tried.
+
+`tests/hardware/kisscheck.py` checks the KISS service without a radio. A write is confirmed only when its bytes have left the serial port, so
+its duration shows the baud rate. The KISS rate applies while a KISS app is connected and changes at once with `AT+KISSBAUD=`. In
+0.1.1 the programming rate didn't come back if another app connected within a few seconds, because Windows keeps the link open; in 0.1.2
+writing to the programming service ends KISS mode. Data from the radio hasn't been tested.
 
 ## Not known
 

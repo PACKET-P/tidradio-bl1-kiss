@@ -5,8 +5,8 @@ import os, queue, subprocess, threading, time
 BLEI = os.environ.get("BLEI", os.path.join(os.path.dirname(os.path.abspath(__file__)), "windows", "blei.exe"))
 
 class Ble:
-    def __init__(self, mac, timeout=40):
-        self.p = subprocess.Popen([BLEI, mac.replace(":", "")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+    def __init__(self, mac, timeout=40, only=None):      # only: "ff01,ff21" = subscribe to just these
+        self.p = subprocess.Popen([BLEI, mac.replace(":", "")] + ([only] if only else []), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         self.q = {}; self.ready = threading.Event(); self.gone = False
         threading.Thread(target=self._read, daemon=True).start()
         if not self.ready.wait(timeout) or self.gone: self.close(); raise IOError("no connection")

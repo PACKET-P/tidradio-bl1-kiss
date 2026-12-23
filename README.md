@@ -5,7 +5,7 @@
 Can the TIDRADIO TD-BL-1 (a Bluetooth to serial adapter for handheld radios) run firmware of our own, with the
 [BLE KISS API](https://github.com/hessu/aprs-specs/blob/master/BLE-KISS-API.md) that aprs.fi and others look for?
 
-**Status, 2026-12-23: it can.** On one BL-1, over Bluetooth only: the stock firmware was backed up, our firmware 0.1.1 was installed
+**Status, 2026-12-23: it can.** On one BL-1, over Bluetooth only: the stock firmware was backed up, our firmware (now 0.1.2) was installed
 from that backup, and the stock firmware was put back. Ours has the BLE KISS service, and keeps the stock programming service, AT
 commands and name.
 
@@ -42,6 +42,7 @@ Only `bl1write.py`, `bleupdate.py` and `blestock.py` write to the flash, and onl
 | `tools/bleupdate.py MAC FILE.ufw` | install a package over Bluetooth |
 | `tools/mkflash.py` | make a whole flash image, to write over the header |
 | `tools/re/` | disassemble the stock firmware and name its functions |
+| `tests/hardware/` | checks on a real BL-1: against stock, the KISS service, broken updates, repeated updates |
 | `tests/run.sh` | test the dump and write scripts and the bridge's key code, without hardware; some need a dump or a build |
 
 `at` can also change the BL-1's settings, if it is given a command that does.
@@ -61,7 +62,7 @@ To put stock back, or to leave the loader without changing the firmware, make th
     tools/mkufw.py BACKUP.bin $U OLD.ufw --app BACKUP.bin
     tools/bleupdate.py MAC OLD.ufw --commit                               # with --stage2 if the BL-1 is already in the loader
 
-If something stops after the loader has started, repeat with `--stage2` (or `--loaded` for `blestock.py`): the BL-1 waits there, also
+If something stops for good after the loader has started, repeat with `--stage2` (or `--loaded` for `blestock.py`): the BL-1 waits there, also
 after being switched off and on. Its LED is dark then, and the button does nothing useful.
 
 ## Other tools

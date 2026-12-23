@@ -33,11 +33,11 @@ all three directions, and so does the backup of step 10. Next: the tests left un
 6. *Done:* **prove the way back, over the wires**: single sectors, then whole images (`tools/bl1write.py`). If a firmware doesn't
    answer `AT+RST`, the chip has to be restarted by lifting a battery lead.
 7. *Done, [STOCK-FIRMWARE.md](STOCK-FIRMWARE.md).* **Find the BL-1's pins in the dump:** the radio's UART, the LEDs, the button.
-8. *Written, version 0.1.1.* **The firmware:** BLE KISS, the stock `FF00` service, AT commands and name, and updates over
-   Bluetooth. Still to test: KISS with a radio, the change to the KISS baud rate while a KISS app is connected, TIDRADIO's app, the
-   button, and settings after a reset. aprs.fi's app finds it.
-9. *Done, [FINDINGS.md](FINDINGS.md).* **Update over Bluetooth on the wired unit:** ours to ours, ours to stock, stock to ours. Still to do: cut the power
-   while it writes. Breaking the link part way did no harm.
+8. *Written, version 0.1.2.* **The firmware:** BLE KISS, the stock `FF00` service, AT commands and name, and updates over
+   Bluetooth. Settings survive a restart, the baud rate switches, and it answers TIDRADIO's commands as stock does. Still to test: KISS
+   with a radio, TIDRADIO's app itself, the button.
+9. *Done, [FINDINGS.md](FINDINGS.md).* **Update over Bluetooth on the wired unit:** ours to ours, ours to stock, stock to ours, and with the
+   link broken at every stage. Still to do: cut the power while it writes.
 10. *Done, [FINDINGS.md](FINDINGS.md).* **Back up a stock unit over Bluetooth, and learn its chip key**, before anything of the firmware is
     overwritten.
 11. **Settings and classic Bluetooth (SPP):** the KISS baud rate and name from a web page; SPP after BLE.

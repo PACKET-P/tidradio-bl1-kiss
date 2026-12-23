@@ -1,11 +1,17 @@
-// blei.exe MAC: subscribe to every notify characteristic, print "N <char> <hex>" per notification; stdin lines
+// blei.exe MAC [ff01,ff21]: subscribe to every notify characteristic, or only those listed (digits 5 to 8 of the UUID), print "N <char> <hex>" per notification; stdin lines
 // "W <char-fragment> <hex>" write (with response if the characteristic allows), "Q" quits. Line-buffered for a driver.
 using System; using System.Text; using System.Threading; using System.Collections.Generic;
 using Windows.Devices.Bluetooth; using Windows.Devices.Bluetooth.GenericAttributeProfile; using Windows.Storage.Streams;
 public static class B {
   static T W<T>(Windows.Foundation.IAsyncOperation<T> op) { while (op.Status == Windows.Foundation.AsyncStatus.Started) Thread.Sleep(10); return op.GetResults(); }
   static string Hex(IBuffer b) { var r = DataReader.FromBuffer(b); var a = new byte[b.Length]; r.ReadBytes(a); return BitConverter.ToString(a).Replace("-", ""); }
+  static readonly System.Collections.Concurrent.BlockingCollection<string> In = new System.Collections.Concurrent.BlockingCollection<string>();
+  static void Stdin() {     // apart from the Bluetooth calls, which can hang: when the script is gone, so is this, and the connection with it
+    string l; while ((l = Console.In.ReadLine()) != null) { In.Add(l); if (l.Trim() == "Q") break; }
+    In.CompleteAdding(); Thread.Sleep(3000); Environment.Exit(0);
+  }
   public static void Main(string[] args) {
+    new Thread(Stdin) { IsBackground = true }.Start();
     var dev = W(BluetoothLEDevice.FromBluetoothAddressAsync(Convert.ToUInt64(args[0], 16)));
     if (dev == null) { Console.WriteLine("E no device"); return; }
     var all = new List<GattCharacteristic>();
@@ -15,13 +21,13 @@ public static class B {
     foreach (var c in all) {
       if ((c.CharacteristicProperties & GattCharacteristicProperties.Notify) == 0) continue;
       string tag = c.Uuid.ToString().Substring(4, 4);
+      if (args.Length > 1 && Array.IndexOf(args[1].Split(','), tag) < 0) continue;
       var h = new Windows.Foundation.TypedEventHandler<GattCharacteristic, GattValueChangedEventArgs>((ch, e) => { Console.WriteLine("N " + tag + " " + Hex(e.CharacteristicValue)); Console.Out.Flush(); });
       typeof(GattCharacteristic).GetMethod("add_ValueChanged").Invoke(c, new object[]{h});
       W(c.WriteClientCharacteristicConfigurationDescriptorAsync(GattClientCharacteristicConfigurationDescriptorValue.Notify));
     }
     Console.WriteLine("R ready"); Console.Out.Flush();
-    string line;
-    while ((line = Console.In.ReadLine()) != null) {
+    foreach (string line in In.GetConsumingEnumerable()) {
       var p = line.Trim().Split(' ');
       if (p[0] == "Q") break;
       if (p[0] == "C") { Console.WriteLine("C " + dev.ConnectionStatus); Console.Out.Flush(); continue; }

@@ -12,6 +12,9 @@ from e1 import jl_auth_reply
 LOG = open(os.environ["BLOCKLOG"], "w") if "BLOCKLOG" in os.environ else None    # every block asked for
 STATUS = {0: "success", 1: "verify error", 2: "failed", 3: "wrong key", 4: "file error", 5: "wrong type", 9: "same file", 0x80: "loader stored"}
 
+class Silent(IOError): pass
+class NotLoader(IOError): pass
+
 class Rcsp:
     def __init__(self, mac, timeout=40):
         self.b = Ble(mac, timeout); self.buf = b""; self.sn = 0; self.held = []
@@ -52,12 +55,15 @@ class Rcsp:
                 return f[2][2:]
         raise IOError("no reply to command %02x" % op)
     def serve(self, image):                 # answer the device's requests for parts of the file until it says it's done
-        sent = 0; t = shown = time.time(); last = None; again = 0
+        sent = 0; t = shown = time.time(); last = []; again = 0
         while True:
-            f = self.held.pop(0) if self.held else self.frame(3)
-            if f is None:                   # an answer can get lost while the loader erases flash; it then waits for ever
-                if again == 6 or not last: raise IOError("the device stopped asking for data")
-                again += 1; print("  silent; last answer sent again (%d)" % again, flush=True); self.send(*last); continue
+            f = self.held.pop(0) if self.held else self.frame(0.8 if last else 5)
+            if f is None:                   # an answer got lost. The loader waits 2 s for a block and then goes on without it, which spoils
+                if not last: raise Silent("the device doesn't ask for data")      # the update; it asks one block ahead, so repeat two
+                if again == 20: raise IOError("the device stopped asking for data")
+                again += 1; print("  silent; last answers sent again (%d)" % again, flush=True)
+                for l in last: self.send(*l)
+                continue
             again = 0
             flags, op, body = f
             if not flags & 0x80: continue
@@ -72,13 +78,15 @@ class Rcsp:
             if LOG: LOG.write("%.2f %#x %d flags %02x sn %02x\n" % (time.time() - t, off, n, flags, sn)); LOG.flush()
             if not n and not off: self.send(0, op, bytes([0, sn])); print("  %d bytes sent in %.0f s" % (sent, time.time() - t)); return
             if off + n > len(image): raise IOError("asked for %#x+%d, past the end of the file" % (off, n))
-            last = (0, op, bytes([0, sn]) + image[off:off + n]); self.send(*last); sent += n
+            last = last[-1:] + [(0, op, bytes([0, sn]) + image[off:off + n])]; self.send(*last[-1]); sent += n
             if time.time() - shown > 5: shown = time.time(); print("  %d bytes, at %#x" % (sent, off), flush=True)
     def close(self): self.b.close()
 
 def stage(r, image, second):
     i = r.ask(0xE1); print("file info wanted: offset %d, %d bytes" % (int.from_bytes(i[:4], "big"), int.from_bytes(i[4:6], "big")))
     off, n = int.from_bytes(i[:4], "big"), int.from_bytes(i[4:6], "big")
+    if second and off != 64: raise NotLoader("the update loader is not running: leave out --stage2")
+    if off == 64 and not second: raise IOError("the update loader is already running: use --stage2")
     a = r.ask(0xE2, image[off:off + n] if n else b"\0")         # 0: over BLE
     print("may it be updated: %s" % (["yes", "no, battery low", "no, wrong file", "no, same version"][a[0]] if a[0] < 4 else a[0]))
     if a[0]: raise IOError("the device refuses the update")
@@ -92,8 +100,8 @@ def connect(mac, tries):
         except (IOError, queue.Empty) as e: print("  not yet: %s" % (e or "no answer"), flush=True); time.sleep(2)
     raise IOError("the BL-1 can't be reached")
 
-def load(mac, image):                       # stage 1
-    r = connect(mac, 2)
+def load(mac, image, again=True):           # stage 1
+    r = connect(mac, 6); s = None           # Windows may list only some services just after another program let go
     try:
         print("stage 1: the loader"); s = stage(r, image, False)
         if s == 0x80:                       # "switch device" (0 = BLE): the BL-1 now disconnects by itself and starts the loader.
@@ -101,8 +109,28 @@ def load(mac, image):                       # stage 1
             end = time.time() + 10
             while not r.b.lost() and time.time() < end: time.sleep(0.2)
             print("disconnected by the BL-1" if r.b.lost() else "still connected after 10 s")
+    except Silent:                          # an earlier try was cut short, and the firmware still waits for the rest of it
+        if not again: raise
+        print("an earlier update is still open: restarting the BL-1")
+        try: r.b.write("ff22", b"AT+RST\r\n", timeout=3)     # stock doesn't confirm this write
+        except IOError: pass
     finally: r.close()
+    if s is None: time.sleep(5); return load(mac, image, False)
     if s != 0x80: raise IOError("stopped after stage 1")
+
+def install(mac, image, tries=4):          # stage 2. The loader checks everything before it starts the firmware, and can always start over
+    for t in range(tries):
+        r = connect(mac, 12)
+        try:
+            print("stage 2: the firmware"); s = stage(r, image, True); why = STATUS.get(s, hex(s))
+            if s == 0: r.sn += 1; r.send(0xC0, 0xE7, bytes([r.sn & 255, 0])); time.sleep(1); print("UPDATED; restarting"); return
+        except NotLoader:
+            if t: print("the loader is gone: it had everything, and started the firmware"); return
+            raise
+        except IOError as e: why = str(e)
+        finally: r.close()
+        print("stage 2 failed (%s)" % why); time.sleep(3)
+    raise IOError("stage 2 did not finish: repeat with --stage2")
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("mac"); a.add_argument("ufw"); a.add_argument("--commit", action="store_true")
@@ -115,12 +143,7 @@ def main():
         load(a.mac, image)
         time.sleep(3)
     elif not a.commit: sys.exit("--stage2 needs --commit")
-    print("stage 2: the firmware"); r = connect(a.mac, 10)
-    try:
-        s = stage(r, image, True)
-        if s == 0: r.sn += 1; r.send(0xC0, 0xE7, bytes([r.sn & 255, 0])); time.sleep(1); print("UPDATED; restarting")
-    finally: r.close()
-    if s: sys.exit("stage 2 did not finish: repeat with --stage2")
+    install(a.mac, image)
 if __name__ == "__main__":
     try: main()
     except (IOError, queue.Empty) as e: sys.exit("FAILED: %s" % (e or "no answer"))

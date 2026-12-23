@@ -247,7 +247,8 @@ static int att_write(hci_con_handle_t c, uint16_t h, uint16_t mode, uint16_t off
         ble_gatt_server_characteristic_ccc_set(c, h, buf[0]);
         if (h == H_KISS_RX_CCC) kiss_mode(buf[0] != 0);
         break;
-    case H_FF02:
+    case H_FF02:                        // the last one to write decides: a PC may keep the link when one app follows another
+        kiss_mode(0);
         to_radio(buf, size);
         break;
     case H_FF22:
