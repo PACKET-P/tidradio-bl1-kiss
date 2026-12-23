@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The PACKET/P Authors
 # Put our sources and settings into a clean checkout of JieLi's AC63 SDK v2.3.0. Stops if anything isn't as expected.
-# Usage: apply.py SDKDIR
-import re, shutil, sys
+# Usage: apply.py SDKDIR     VERSION=0.2.0 or 0.2.0-beta01: what AT+KISSVER? says; without it, 0.0.0-dev
+import os, re, shutil, sys
 from pathlib import Path
 sdk = Path(sys.argv[1]); src = Path(__file__).resolve().parent / "src"; app = sdk / "apps/spp_and_le"; board = app / "board/bd19"
 def edit(path, *subs):
@@ -22,6 +22,9 @@ def define(path, **kv):         # change the value of a #define that appears onc
 
 dst = app / "examples/bl1"; dst.mkdir(exist_ok=True)
 for f in src.iterdir(): shutil.copy(f, dst)
+if os.environ.get("VERSION"):
+    if not re.fullmatch(r"\d+\.\d+\.\d+(-beta\d\d)?", os.environ["VERSION"]): sys.exit("VERSION must be like 0.2.0 or 0.2.0-beta01")
+    edit(dst / "bl1_core.h", ('"0.0.0-dev"', '"%s"' % os.environ["VERSION"]))
 T = "\t../../../../apps/spp_and_le/examples/trans_data/%s.c \\\n"; O = "\t../../../../apps/spp_and_le/examples/bl1/%s.c \\\n"
 edit(board / "Makefile", (T % "app_spp_and_le", O % "bl1_app"), (T % "ble_trans", O % "bl1_core"),
      (T % "ble_trans_ios_services", ""), (T % "ble_trans_search", ""))

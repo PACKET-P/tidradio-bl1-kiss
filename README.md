@@ -15,6 +15,7 @@ commands and name.
 this one, which has been opened. If an update goes wrong on an unopened unit, there may be no way back without opening it.
 
 - [docs/FINDINGS.md](docs/FINDINGS.md): what was measured, which chips fit, and what is only a guess
+- [docs/RELEASING.md](docs/RELEASING.md): how a version is released
 - [docs/PLAN.md](docs/PLAN.md): the next steps, in order, and what not to do
 - [docs/STOCK-FIRMWARE.md](docs/STOCK-FIRMWARE.md): the BL-1's pins and behaviour, read from the dump
 - [docs/STOCK-PROTOCOL.md](docs/STOCK-PROTOCOL.md): how the stock firmware behaves (from
@@ -23,7 +24,8 @@ this one, which has been opened. If an update goes wrong on an unopened unit, th
 ## The web page
 
 `web/` is a page for Chrome or Edge that backs up, installs, updates and restores over Web Bluetooth, and changes the name and baud rates.
-It works on the one BL-1 it was tried on (2026-12-23). To try it, after `./build.sh`:
+It works on the one BL-1 it was tried on (2026-12-23), and offers every release at
+<https://packet-p.github.io/tidradio-bl1-kiss/>. To try it here, after `./build.sh`:
 
     web/build.sh                                  # build/web: the page and the firmware
     python3 -m http.server -d build/web 8000      # then open http://localhost:8000, or http://localhost:8000/?demo for the simulated BL-1

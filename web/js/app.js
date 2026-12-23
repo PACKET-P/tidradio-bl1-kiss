@@ -3,35 +3,54 @@
 // The page. flow.js does the work; here is what is shown, and in which order things happen.
 import { choose, supported } from "./ble.js";
 import { sleep } from "./rcsp.js";
+import { compare, latest, load, packages, suggest } from "./releases.js";
 import { BAUDS, KISS_BAUDS, KNOWN, NoRead, Unit, checkSame, inspect, packApp, packKiss } from "./flow.js";
 const $ = id => document.getElementById(id), show = (id, on = true) => { $(id).hidden = !on; }, q = new URLSearchParams(location.search), demo = q.has("demo");
-let unit = null, fw = null, busy = false, lock = null, lines = [], fakeDev = null;
+let unit = null, fw = null, busy = false, lock = null, lines = [], fakeDev = null, list = null, picked = null;
 const log = s => { lines.push(`${new Date().toTimeString().slice(0, 8)} ${s}`); $("log").textContent = lines.join("\n"); };
 
-async function firmware() {                    // the two packages this page installs from
-  if (fw) return fw;
-  if (demo) { const F = await import("./fake.js"), d = F.demo("0.0.0"); fakeDev = window.fakeBl1 = new F.FakeBl1(d.stock, { ms: Number(q.get("demo") || 4) }); return fw = { version: "0.0.0", ...d }; }
-  const get = async p => { const r = await fetch("firmware/" + p, { cache: "no-cache" }); if (!r.ok) throw new Error("The firmware couldn't be loaded from this site."); return r; };
-  const m = await (await get("manifest.json")).json(), [kiss, backup] = await Promise.all([m.kiss, m.backup].map(async f => {
-    const d = new Uint8Array(await (await get(f.file)).arrayBuffer()), h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", d))].map(b => b.toString(16).padStart(2, "0")).join("");
-    if (h !== f.sha256) throw new Error("The firmware didn't load completely. Reload the page."); return d;
-  }));
-  return fw = { version: m.version, kiss, backup };
+async function getList() {
+  if (list) return;
+  if (demo) {
+    const F = await import("./fake.js"), d = F.demo("0.0.0"); fakeDev = window.fakeBl1 = new F.FakeBl1(d.stock, { ms: Number(q.get("demo") || 4) });
+    const l = q.has("none") ? [] : [["0.3.0-beta02", "2026-12-20"], ["0.3.0-beta01", "2026-12-10"], ["0.2.0", "2026-11-28"], ["0.1.0", "2026-11-02"]].filter(([v]) => !q.has("betas") || v.includes("beta"));
+    list = l.map(([version, date]) => ({ version, date, beta: version.includes("-beta"), data: { version, ...F.demo(version) } }));
+  } else list = await load();
 }
+const need = async () => { fw = await packages(list.find(r => r.version === picked) || list[0]); };      // before each job; restoring works with any
 
 // ---- what is shown ----
-function controls() { for (const b of document.querySelectorAll("button, #file, form input, form select")) if (!b.closest("#save") && b.id !== "copy") b.disabled = busy || b.id === "connect" && !demo && !supported() || ["install", "restore"].includes(b.id) && low() && !$("charged").checked; $("charged").disabled = busy; }
+function controls() { for (const b of document.querySelectorAll("button, #file, form input, form select, #versions input")) if (!b.closest("#save") && b.id !== "copy") b.disabled = busy || b.id === "connect" && !demo && !supported() || ["install", "restore"].includes(b.id) && (low() && !$("charged").checked || !list?.length) || b.id === "install" && !picked; $("charged").disabled = busy; }
 const low = () => { const i = unit?.info; return !!i && !i.loader && i.battery !== null && i.battery < 20; };
+const el = (tag, className, ...inside) => { const e = Object.assign(document.createElement(tag), { className }); e.append(...inside); return e; };
+function versions() {                          // the list, with what is installed and what is chosen
+  if (!list) return; const has = unit?.info?.kiss;
+  $("versions").replaceChildren(...list.map(r => {
+    const id = "v" + r.version, b = Object.assign(el("input", "form-check-input flex-shrink-0 m-0"), { type: "radio", name: "version", id, value: r.version, checked: r.version === picked });
+    const l = Object.assign(el("label", "flex-grow-1 d-flex flex-wrap align-items-center gap-2", el("span", "fw-semibold", r.version)), { htmlFor: id });
+    if (r.version === latest(list)) l.append(el("span", "badge text-bg-success", "Latest")); if (r.beta) l.append(el("span", "badge text-bg-warning", "Beta")); if (r.version === has) l.append(el("span", "badge text-bg-secondary", "Installed"));
+    if (r.date) l.append(el("span", "text-body-secondary small", r.date));
+    const li = el("li", "list-group-item d-flex align-items-center gap-2", b, l); if (r.url) li.append(Object.assign(el("a", "small", "Release notes"), { href: r.url })); return li;
+  }));
+  $("none").textContent = list.length ? "" : "No firmware has been released yet."; show("none", !list.length);
+}
+$("versions").onchange = e => { picked = e.target.value; offer(); controls(); };
+function offer() {                             // the text and the button for the chosen version
+  const i = unit?.info; if (!i) return; const can = i.loader || i.known, c = i.kiss && picked ? compare(picked, i.kiss) : 0, beta = list?.find(r => r.version === picked)?.beta;
+  $("what").textContent = !can ? `This page only knows TIDRADIO's firmware ${KNOWN}. This BL-1 has another one, so it is left alone.` : (i.loader ? "An installation or a backup wasn't finished. You can go on from here." : !i.kiss ?
+    "The original firmware is backed up before installing the modified KISS firmware. This takes around 3 minutes." : !picked ? "Choose a version above." : c > 0 ? "Updating takes about a minute." : c < 0 ? "This version is older than the installed one. Changing takes about a minute." :
+    picked === latest(list) ? "The latest version is installed." : "This version is installed.") + (!i.kiss && !picked && list?.length ? " Choose a version above first." : "") + (beta && (i.loader || !i.kiss || c) ? ` ${picked} is a beta, for testing.` : "");
+  $("install").textContent = i.loader ? "Continue" : !i.kiss ? "Back up" : !picked ? "Update" : c < 0 ? `Go back to ${picked}` : `Update to ${picked}`; show("install", can && !(i.kiss && picked && !c));
+}
 function render() {
+  versions(); offer();
   const i = unit?.info; show("info", i); show("nobattery", i && !i.loader && !i.kiss && i.battery === null); show("actions", i); show("settings", i && !i.loader && i.known); show("hint", !i); $("connect").textContent = i ? "Connect again" : "Connect"; $("connect").className = i ? "btn btn-outline-secondary" : "btn btn-primary";
   if (!i) return;
   const rows = i.loader ? [["Firmware", "none running: it is waiting in its update loader"]] :
     [["Firmware", i.kiss ? `KISS ${i.kiss}` : `TIDRADIO ${i.version || "unknown"}`], ["Name", i.name], ["Battery", i.battery === null ? "unknown" : `${i.battery}%`]];
   $("info").replaceChildren(...rows.flatMap(([a, b]) => [Object.assign(document.createElement("dt"), { className: "col-sm-3", textContent: a }), Object.assign(document.createElement("dd"), { className: "col-sm-9", textContent: b ?? "unknown" })]));
   const can = i.loader || i.known;
-  $("what").textContent = !can ? `This page only knows TIDRADIO's firmware ${KNOWN}. This BL-1 has another one, so it is left alone.` : i.loader ? "An installation or a backup wasn't finished. You can go on from here." : i.kiss === fw.version ? "This is the newest KISS firmware." :
-    i.kiss ? "Updating takes about a minute." : "The original firmware is backed up before installing the modified KISS firmware. This takes around 3 minutes.";
-  $("install").textContent = i.loader ? "Continue" : i.kiss ? `Update to ${fw.version}` : "Back up"; show("low", can && low()); $("level").textContent = i.battery; show("install", can && i.kiss !== fw.version); show("restore", can && (i.loader || i.kiss));
+  show("low", can && low()); $("level").textContent = i.battery; show("restore", can && (i.loader || i.kiss));
   if (!i.loader) {
     const fill = (id, l, v) => { $(id).replaceChildren(...(l.includes(v) ? l : [v, ...l]).map(b => new Option(b, b, false, b === v))); };
     $("name").value = i.name ?? ""; fill("baud", Object.keys(BAUDS).map(Number), i.baud); show("kiss-only", i.kiss); if (i.kiss) fill("kissbaud", KISS_BAUDS, i.kissBaud);
@@ -81,7 +100,7 @@ async function backupAndInstall() {
   return done(pack, 3, kiss);
 }
 async function update() {
-  start("Update", ["Start the loader", "Install", "Restart and check"]); step(0, true); await unit.loader(fw.backup, progress); const p = await unit.probe();
+  start(`Install KISS ${fw.version}`, ["Start the loader", "Install", "Restart and check"]); step(0, true); await unit.loader(fw.backup, progress); const p = await unit.probe();
   if (!p.boot) throw new Error("The firmware on this BL-1 can't be read."); await done(packKiss(fw.kiss, p.key, p.boot), 1, i => `KISS ${i.kiss} is running.`);
 }
 async function restore(file) {
@@ -95,12 +114,12 @@ async function restore(file) {
 
 // ---- buttons ----
 $("connect").onclick = () => run(async () => {
-  show("work", false); $("hint").textContent = "Connecting…"; await firmware(); let dev; try { dev = demo ? fakeDev : await choose(); } catch (e) { if (e.name === "NotFoundError") { $("hint").textContent = "No BL-1 chosen."; return; } throw e; }
-  unit?.close(); $("charged").checked = false; unit = new Unit(dev, { log, store: demo ? null : localStorage, ...(demo && { pause: ms => sleep(ms * Number(q.get("pace") || .3)) }) }); await unit.identify(); log(JSON.stringify({ ...unit.info }));
+  show("work", false); $("hint").textContent = "Connecting…"; await getList(); let dev; try { dev = demo ? fakeDev : await choose(); } catch (e) { if (e.name === "NotFoundError") { $("hint").textContent = "No BL-1 chosen."; return; } throw e; }
+  unit?.close(); $("charged").checked = false; picked = null; unit = new Unit(dev, { log, store: demo ? null : localStorage, ...(demo && { pause: ms => sleep(ms * Number(q.get("pace") || .3)) }) }); await unit.identify(); picked = suggest(list, unit.info.kiss); log(JSON.stringify({ ...unit.info }));
 }, m => { unit?.close(); unit = null; render(); start("Connect", []); failed(m); $("hint").textContent = "Switch the BL-1 on, and close other apps that use it."; });
-$("install").onclick = () => run(() => unit.info.kiss && !unit.info.loader ? update() : backupAndInstall(), again);
+$("install").onclick = () => run(async () => { await need(); await (unit.info.kiss && !unit.info.loader ? update() : backupAndInstall()); }, again);
 $("restore").onclick = () => $("file").click();
-$("file").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) run(() => restore(f), again); };
+$("file").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) run(async () => { await need(); await restore(f); }, again); };
 async function again(m) {                     // what is the BL-1 running now? Its loader, or still or again a firmware
   failed(m); const was = unit.before; unit.close();
   try { await unit.identify(); if (was) unit.before = was; } catch (e) { log(e.message); unit.info = null; $("hint").textContent = "The connection is gone. Leave the BL-1 on and connect again to go on."; }
@@ -110,4 +129,4 @@ $("have").onchange = e => { $("go").disabled = !e.target.checked; };
 $("settings").onsubmit = e => { e.preventDefault(); $("saved").textContent = ""; run(async () => { $("saved").textContent = "Saving…"; const n = await unit.settings({ name: $("name").value, baud: Number($("baud").value), kissBaud: Number($("kissbaud").value) || null }); $("saved").textContent = n ? "Saved." : "Nothing to save."; }, m => { $("saved").textContent = m; }); };
 $("copy").onclick = () => navigator.clipboard.writeText(lines.join("\n"));
 $("year").textContent = Math.max(2026, new Date().getFullYear());
-show("demo", demo); show("unsupported", !demo && !supported()); controls(); firmware().then(f => { $("version").textContent = `KISS ${f.version}`; }, e => log(e.message));
+show("demo", demo); show("unsupported", !demo && !supported()); controls(); getList().then(() => { picked ??= suggest(list, unit?.info?.kiss); versions(); controls(); }, e => { log(e.message); $("none").textContent = e.message; show("none"); });

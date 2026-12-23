@@ -19,25 +19,25 @@ def idle(g): g.wait_for_function("!document.querySelector('#connect').disabled",
 def result(g, cls): g.wait_for_selector("#result.%s" % cls, timeout=40000); idle(g); return text(g, "#result")
 def has(s, *w):
     for x in w: assert x in s, "%r not in %r" % (x, s)
-KISS = 'const F = await import("./js/fake.js"); f.flash.set(F.image({ text: "TID BLE SLAVE Module Ver1007 +KISSVER: 0.0.%d\\r\\n", key: F.KEY, kiss: true }));'
+KISS = 'const F = await import("./js/fake.js"); f.flash.set(F.image({ text: "TID BLE SLAVE Module Ver1007 +KISSVER: %s\\r\\n", key: F.KEY, kiss: true }));'
 
 def install_and_restore(g):
     connect(g, 'f.cfg.name = "My BL-1"; f.cfg.kiss = 9600;'); has(text(g, "#info"), "TIDRADIO Ver1007", "My BL-1", "90%"); assert not g.is_visible("#restore"); shot(g, "1-stock")
     with g.expect_download(timeout=40000) as d: g.click("#install")
     d = d.value; path = d.path(); has(d.suggested_filename, "bl1-original-"); assert g.is_disabled("#go"); shot(g, "2-backup")
-    assert open(path, "rb").read() == bytes(g.evaluate("async () => { const F = await import('./js/fake.js'), s = F.demo('0.0.0').stock; s.fill(0, 0x2D000, 0x3DF00); return Array.from(s); }"))
+    assert open(path, "rb").read() == bytes(g.evaluate("async () => { const F = await import('./js/fake.js'), s = F.demo('0.2.0').stock; s.fill(0, 0x2D000, 0x3DF00); return Array.from(s); }"))
     with g.expect_download() as e: g.click("#again")
     assert open(e.value.path(), "rb").read() == open(path, "rb").read()
-    g.check("#have"); g.click("#go"); has(result(g, "ok"), "KISS 0.0.0 is running", "My BL-1"); has(text(g, "#info"), "KISS 0.0.0", "My BL-1"); assert not g.is_visible("#install"); shot(g, "3-kiss")
+    g.check("#have"); g.click("#go"); has(result(g, "ok"), "KISS 0.2.0 is running", "My BL-1"); has(text(g, "#info"), "KISS 0.2.0", "My BL-1"); assert not g.is_visible("#install"); shot(g, "3-kiss")
     g.set_input_files("#file", {"name": "b.bin", "mimeType": "", "buffer": open(path, "rb").read()}); has(result(g, "ok"), "original firmware has been restored"); has(text(g, "#info"), "TIDRADIO Ver1007", "My BL-1")
 def keep_the_original(g):
     connect(g)
     with g.expect_download(timeout=40000): g.click("#install")
     g.click("#stay"); has(result(g, "ok"), "unchanged"); has(text(g, "#info"), "TIDRADIO Ver1007")
 def update(g):
-    connect(g, KISS % 9); assert text(g, "#install") == "Update to 0.0.0"; g.click("#install"); has(result(g, "ok"), "KISS 0.0.0 is running"); assert not g.is_visible("#save")
+    connect(g, KISS % "0.1.0"); assert text(g, "#install") == "Update to 0.2.0"; g.click("#install"); has(result(g, "ok"), "KISS 0.2.0 is running"); assert not g.is_visible("#save")
 def settings(g):
-    connect(g, KISS % 0); assert g.is_visible("#kissbaud"); g.fill("#name", "Hut"); g.select_option("#baud", "9600"); g.select_option("#kissbaud", "1200"); g.click("#settings button")
+    connect(g, KISS % "0.2.0"); assert g.is_visible("#kissbaud"); g.fill("#name", "Hut"); g.select_option("#baud", "9600"); g.select_option("#kissbaud", "1200"); g.click("#settings button")
     g.wait_for_function("document.querySelector('#saved').textContent == 'Saved.'"); idle(g); has(text(g, "#info"), "Hut"); assert g.evaluate("[fakeBl1.cfg.name, fakeBl1.cfg.code, fakeBl1.cfg.kiss]") == ["Hut", 2, 1200]
     g.fill("#name", "Hütte"); g.click("#settings button"); g.wait_for_function("document.querySelector('#saved').textContent.includes('plain letters')")
     g.fill("#name", "Hut"); idle(g); g.click("#settings button"); g.wait_for_function("document.querySelector('#saved').textContent == 'Nothing to save.'")
@@ -52,9 +52,9 @@ def unknown_firmware(g):
 def other_boot_loader(g):                      # noticed before anything is installed, and the original runs again
     connect(g, "f.flash[10] ^= 1;"); g.click("#install"); has(result(g, "error"), "another boot loader", "original firmware, unchanged"); has(text(g, "#info"), "TIDRADIO Ver1007")
 def wrong_files(g):
-    connect(g, KISS % 0); f = lambda b: g.set_input_files("#file", {"name": "b.bin", "mimeType": "", "buffer": b}); f(b"no" * 9000); has(result(g, "error"), "isn't a good backup"); has(text(g, "#info"), "KISS 0.0.0")
-    other = bytes(g.evaluate("async () => { const F = await import('./js/fake.js'), s = F.demo('0.0.0').stock; s[0x3EF00] ^= 1; return Array.from(s); }")); f(other)
-    g.wait_for_function("document.querySelector('#result').textContent.includes('another BL-1')", timeout=40000); idle(g); has(text(g, "#info"), "update loader"); shot(g, "5-loader"); g.click("#install"); has(result(g, "ok"), "KISS 0.0.0")
+    connect(g, KISS % "0.2.0"); f = lambda b: g.set_input_files("#file", {"name": "b.bin", "mimeType": "", "buffer": b}); f(b"no" * 9000); has(result(g, "error"), "isn't a good backup"); has(text(g, "#info"), "KISS 0.2.0")
+    other = bytes(g.evaluate("async () => { const F = await import('./js/fake.js'), s = F.demo('0.2.0').stock; s[0x3EF00] ^= 1; return Array.from(s); }")); f(other)
+    g.wait_for_function("document.querySelector('#result').textContent.includes('another BL-1')", timeout=40000); idle(g); has(text(g, "#info"), "update loader"); shot(g, "5-loader"); g.click("#install"); has(result(g, "ok"), "KISS 0.2.0")
 def lost_during_the_loader(g):                 # the firmware still runs, and the page has to notice that
     connect(g, "f.o.cut = (n, s) => s === 1 && n > 20;"); g.click("#install"); has(result(g, "error"), ""); has(text(g, "#info"), "TIDRADIO Ver1007"); assert text(g, "#install") == "Back up"
     g.evaluate("fakeBl1.o.cut = null")
@@ -67,7 +67,7 @@ def lost_for_good(g):
 def no_bluetooth(g):
     g.add_init_script("Object.defineProperty(navigator, 'bluetooth', { value: undefined })"); g.goto(U); assert g.evaluate("document.querySelector('#photo').naturalWidth > 0") and g.is_visible("#unsupported") and g.is_disabled("#connect"); shot(g, "6-unsupported")
 def looks(g):
-    connect(g, KISS % 9)
+    connect(g, KISS % "0.1.0")
     for scheme in "light", "dark":
         g.emulate_media(color_scheme=scheme)
         for w in 320, 390, 1100: g.set_viewport_size({"width": w, "height": 800}); assert g.evaluate("document.documentElement.scrollWidth <= innerWidth"), w; shot(g, "7-%s-%d" % (scheme, w))
@@ -86,15 +86,27 @@ def layout_and_licences(g):                    # as a visitor sees it, without t
 def unknown_battery(g):                         # a second connection to stock
     connect(g); g.click("#connect"); g.wait_for_function("document.querySelector('#info').innerText.includes('unknown')"); idle(g); assert not g.is_visible("#low") and g.is_enabled("#install"); has(text(g, "#nobattery"), "fully charged"); shot(g, "9-unknown")
 def the_year(g): g.clock.set_fixed_time("2031-05-01T12:00:00Z"); g.goto(U); g.wait_for_function("document.querySelector('footer').innerText.includes('M9RLD - 2031')")
+def rows(g): return [x.split("\n") for x in g.locator("#versions li").all_inner_texts()]
+def version_list(g):
+    connect(g); l = rows(g); assert [x[0] for x in l] == ["0.3.0-beta02", "0.3.0-beta01", "0.2.0", "0.1.0"], l; assert ["Beta" in x for x in l] == [True, True, False, False] and ["Latest" in x for x in l] == [False, False, True, False], l
+    assert g.is_checked("[value='0.2.0']"); g.check("[value='0.3.0-beta02']"); has(text(g, "#what"), "is a beta"); shot(g, "10-versions")
+    with g.expect_download(timeout=40000): g.click("#install")
+    assert text(g, "#go") == "Install KISS 0.3.0-beta02" and g.is_disabled("[value='0.2.0']"); g.check("#have"); g.click("#go"); has(result(g, "ok"), "KISS 0.3.0-beta02 is running"); assert "Installed" in rows(g)[0] and not g.is_visible("#install")
+    g.check("[value='0.1.0']"); has(text(g, "#what"), "older"); g.click("text=Go back to 0.1.0"); has(result(g, "ok"), "KISS 0.1.0 is running")
+def what_is_offered(g):                        # a beta isn't offered by itself, and nor is an older stable version
+    connect(g, KISS % "0.3.0-beta01"); assert g.is_checked("[value='0.3.0-beta01']") and not g.is_visible("#install"); connect(g, KISS % "0.2.0-beta07"); assert text(g, "#install") == "Update to 0.2.0"; connect(g, KISS % "0.0.0-dev"); assert text(g, "#install") == "Update to 0.2.0"
+def only_betas(g):
+    g.goto(U + "?demo=0.01&pace=0.02&betas"); g.wait_for_selector("#versions li"); assert g.locator("#versions input:checked").count() == 0; g.click("#connect"); g.wait_for_selector("#info:visible"); idle(g); assert g.is_disabled("#install"); has(text(g, "#what"), "Choose a version"); g.check("[value='0.3.0-beta01']"); assert g.is_enabled("#install")
+def no_releases(g): g.goto(U + "?demo=0.01&pace=0.02&none"); has(text(g, "#none"), "No firmware"); g.click("#connect"); g.wait_for_selector("#info:visible"); idle(g); assert g.is_disabled("#install") and g.is_visible("#settings")
 def built_site(g):                             # the built page and its firmware, through a made-up navigator.bluetooth, at the real pace
     if not os.path.exists(B): return "skipped: no build/web"
     if not os.path.exists(DUMP): return "skipped: no dump of a stock unit"
     g.add_init_script("window.dump = '%s'" % base64.b64encode(open(DUMP, "rb").read()).decode())
-    g.add_init_script(MOCK); g.goto(serve(B)); g.wait_for_function("document.querySelector('#version').textContent.includes('KISS')"); g.click("#connect"); g.wait_for_selector("#info:visible"); idle(g); has(text(g, "#info"), "TIDRADIO Ver1007")
+    g.add_init_script(MOCK); g.goto(serve(B)); g.wait_for_function("document.querySelector('#versions input')"); g.click("#connect"); g.wait_for_selector("#info:visible"); idle(g); has(text(g, "#info"), "TIDRADIO Ver1007")
     with g.expect_download(timeout=40000): g.click("#install")
     g.check("#have"); g.click("#go"); has(result(g, "ok"), "is running"); assert g.evaluate("overlaps") == 0 and g.evaluate("!!localStorage['bl1:mock'] && fakeBl1.bootKept")
 
-tests = {k: v for k, v in list(globals().items()) if callable(v) and getattr(v, "__code__", None) and v.__code__.co_varnames[:1] == ("g",) and k not in ("shot", "text", "connect", "idle", "result") and only in k}
+tests = {k: v for k, v in list(globals().items()) if callable(v) and getattr(v, "__code__", None) and v.__code__.co_varnames[:1] == ("g",) and k not in ("shot", "text", "rows", "connect", "idle", "result") and only in k}
 U = serve(W)
 def go(names):                                 # each worker has a browser of its own
     out = []

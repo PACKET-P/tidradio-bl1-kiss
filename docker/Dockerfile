@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The PACKET/P Authors
 # Everything needed to build BL-1 firmware offline: JieLi's q32s compiler and packaging tools, and their AC63 SDK v2.3.0 (the
-# release the stock firmware was built on), all pinned. JieLi's tools came with no licence we found: don't publish this image.
+# release the stock firmware was built on), all pinned. JieLi's tools came with no licence we found: never make this image public.
+# GitHub's builds use a private copy, see docs/RELEASING.md. Don't label it with this repository: that would let everyone read it.
 FROM ubuntu:22.04 AS fetch
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git xz-utils
 WORKDIR /f

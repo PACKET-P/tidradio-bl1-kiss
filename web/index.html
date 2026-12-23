@@ -13,7 +13,7 @@
 <script src="js/theme.js"></script>
 </head>
 <body class="bg-body-tertiary">
-<nav class="navbar bg-primary" data-bs-theme="dark"><div class="container page"><span class="navbar-brand mb-0">BL-1 KISS</span><span class="navbar-text text-white" id="version"></span></div></nav>
+<nav class="navbar bg-primary" data-bs-theme="dark"><div class="container page"><span class="navbar-brand mb-0">BL-1 KISS</span></div></nav>
 <main class="container page py-4">
   <h1 class="h2">KISS firmware for the TIDRADIO BL-1</h1>
   <p>Adds KISS over BLE support to the TIDRADIO BL-1 programming adapter for apps such as <a href="https://aprs.fi/page/app_support">aprs.fi</a>.</p>
@@ -32,9 +32,11 @@
     </div>
   </section>
 
-  <section class="card mb-3" id="actions" aria-labelledby="h-fw" hidden>
-    <h2 class="card-header h5" id="h-fw">Firmware</h2>
-    <div class="card-body">
+  <section class="card mb-3" aria-labelledby="h-fw">
+    <h2 class="card-header h5" id="h-fw">KISS firmware</h2>
+    <ul class="list-group list-group-flush" id="versions" aria-label="Versions"></ul>
+    <p class="card-body mb-0" id="none" hidden></p>
+    <div class="card-body border-top" id="actions" hidden>
       <p id="what"></p>
       <div class="alert alert-warning" id="low" hidden>
         <p>The BL-1 reports a battery level of <span id="level"></span>%, which may well be incorrect. Power failure during flashing may brick the device.</p>

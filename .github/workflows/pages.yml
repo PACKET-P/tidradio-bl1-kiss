@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The PACKET/P Authors
+# The page, with every release in it. Runs after a release, and when the page changes
+name: Web page
+on:
+  push: { branches: [main], paths: ["web/**", "tools/**", ".github/workflows/pages.yml", ".github/fetch-releases.sh"] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: .github/fetch-releases.sh releases
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+      - run: python3 -B web/site.py build/web releases
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: build/web }
+      - id: d
+        uses: actions/deploy-pages@v5

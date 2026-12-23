@@ -58,7 +58,7 @@ export function inspect(d) {                   // check every CRC of an image, a
   for (const e of Object.values(es)) if (!(e.attr & 0x10) && (e.off + e.size > s[0].size || crc16(plain.subarray(e.off, e.off + e.size)) !== e.crc)) throw new Error(`Damaged: ${e.name}`);
   for (const k of ["app.bin", "VM", "BTIF"]) if (!es[k]) throw new Error(`Not a BL-1 image: no ${k}`);
   let all = ""; for (let i = 0; i < plain.length; i += 8192) all += String.fromCharCode(...plain.subarray(i, i + 8192));
-  const kiss = /\+KISSVER: (\d+\.\d+\.\d+)/.exec(all), stock = /TID BLE SLAVE Module (Ver\d+)/.exec(all);
+  const kiss = /\+KISSVER: (\d+\.\d+\.\d+(?:-[a-z0-9]+)?)/.exec(all), stock = /TID BLE SLAVE Module (Ver\d+)/.exec(all);
   return { base, key, entries: es, end: base + end, kiss: kiss && kiss[1], stock: stock && stock[1] };
 }
 

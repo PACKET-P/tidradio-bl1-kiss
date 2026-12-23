@@ -32,7 +32,7 @@ export const demo = version => {               // the page's two packages, and t
 export class FakeBl1 {
   // options: ms = a wait per block; drop = {op: [n...]} leaves out those requests; cut(n, stage) -> true cuts the link
   constructor(flash, o = {}) { Object.assign(this, { flash: flash.slice(), id: "fake", name: "TIDRADIO KIT", o, cfg: { name: "TIDRADIO KIT", code: 7, kiss: 115200 }, loader: false, canRead: false, battery: 90, blocks: 0, log: [] }); }
-  get fw() { const { base, key } = find(this.flash), n = sections(this.flash, base, key)[0].size, p = area(this.flash, base, base + n, key); let s = ""; for (let i = 0; i < p.length; i += 8192) s += String.fromCharCode(...p.subarray(i, i + 8192)); return { kiss: /\+KISSVER: ([\d.]+)/.exec(s)?.[1], ver: /Module (Ver\d+)/.exec(s)?.[1] }; }
+  get fw() { const { base, key } = find(this.flash), n = sections(this.flash, base, key)[0].size, p = area(this.flash, base, base + n, key); let s = ""; for (let i = 0; i < p.length; i += 8192) s += String.fromCharCode(...p.subarray(i, i + 8192)); return { kiss: /\+KISSVER: ([\w.-]+)/.exec(s)?.[1], ver: /Module (Ver\d+)/.exec(s)?.[1] }; }
   async open() {
     await wait(this.o.ms); if (this.off) throw new Error("No connection.");
     this.l?.close(); if (this.loader && this.leaving) { this.loader = this.leaving = false; }

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The PACKET/P Authors
+# Everything that needs neither JieLi's tools nor a private dump
+name: Tests
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_call:
+permissions: { contents: read }
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: tools/fetch-refs.sh jl-uboot-tool
+      - run: tests/run.sh
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install playwright==1.48.0 && playwright install --with-deps chromium
+      - run: python -B web/tests/run.py
+      - run: python -B web/tests/ui.py

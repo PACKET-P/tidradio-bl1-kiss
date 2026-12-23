@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The PACKET/P Authors
+# A tag vX.Y.Z makes a release, vX.Y.Z-betaNN a beta. See docs/RELEASING.md
+name: Release
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: read }
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    outputs: { version: "${{ steps.v.outputs.version }}" }
+    steps:
+      - id: v
+        run: |
+          [[ $GITHUB_REF_NAME =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta[0-9]{2})?$ ]] || { echo "::error::$GITHUB_REF_NAME isn't vX.Y.Z or vX.Y.Z-betaNN"; exit 1; }
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+  tests:
+    needs: tag
+    uses: ./.github/workflows/tests.yml
+  build:
+    needs: tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: read, packages: read }
+    env: { VERSION: "${{ needs.tag.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the private toolchain image
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          image=$(cat docker/IMAGE); path=${image#ghcr.io/}; path=${path%%[:@]*}
+          anyone=$(curl -s "https://ghcr.io/token?scope=repository:$path:pull" | jq -r '.token // empty')
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $anyone" "https://ghcr.io/v2/$path/tags/list")
+          [ "$code" != 200 ] || { echo "::error::$path is public. It holds JieLi's tools: make it private"; exit 1; }
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          docker pull -q "$image"; docker logout ghcr.io; echo "BL1_IMAGE=$image" >> "$GITHUB_ENV"
+      - run: JOBS=$(nproc) ./build.sh
+      - run: python3 -B tests/test_mkbackup.py build/firmware/jl_isd.ufw
+      - run: python3 -B tools/mkrelease.py out "$VERSION"
+      - name: Check that the page takes it
+        run: mkdir r && cp -r out "r/v$VERSION" && python3 -B web/site.py build/web r
+      - uses: actions/upload-artifact@v7
+        with: { name: release, path: out, if-no-files-found: error, retention-days: 5 }
+  publish:
+    needs: [tests, build]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write, actions: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: out }
+      - run: |
+          beta=(); [[ $GITHUB_REF_NAME != *-beta* ]] || beta=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${beta[@]}" out/*
+      - name: Update the page
+        run: gh workflow run pages.yml --ref main      # from main: a tag may not deploy to Pages
