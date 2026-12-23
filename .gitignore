@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.exe
+# Flash dumps hold TIDRADIO's firmware and one dongle's own data; the logs hold device addresses
+*.bin
+*.ufw
+/dumps/
+/logs/
+# Third-party downloads (tools/fetch-refs.sh)
+/ref/
+/build/
