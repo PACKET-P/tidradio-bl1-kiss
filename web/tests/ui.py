@@ -83,6 +83,7 @@ def layout_and_licences(g):                    # as a visitor sees it, without t
     u = serve(B); g.goto(u); box = lambda s: g.locator(s).bounding_box(); a, c, p = box("main > .alert-warning"), box("#h-unit"), box("#photo")
     assert p["y"] + p["height"] <= a["y"] and abs(a["width"] - c["width"]) < 4 and abs(p["x"] + p["width"] / 2 - a["x"] - a["width"] / 2) < 2, (a, c, p); shot(g, "8-plain")
     for f in "NOTICE", "Apache-2.0", "MIT": assert g.request.get(u + "licences/" + f + ".txt").ok, f
+def the_year(g): g.clock.set_fixed_time("2031-05-01T12:00:00Z"); g.goto(U); g.wait_for_function("document.querySelector('footer').innerText.includes('M9RLD - 2031')")
 def built_site(g):                             # the built page and its firmware, through a made-up navigator.bluetooth, at the real pace
     if not os.path.exists(B): return "skipped: no build/web"
     if not os.path.exists(DUMP): return "skipped: no dump of a stock unit"

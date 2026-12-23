@@ -109,4 +109,5 @@ $("charged").onchange = e => { if (unit) unit.charged = e.target.checked; contro
 $("have").onchange = e => { $("go").disabled = !e.target.checked; };
 $("settings").onsubmit = e => { e.preventDefault(); $("saved").textContent = ""; run(async () => { $("saved").textContent = "Saving…"; const n = await unit.settings({ name: $("name").value, baud: Number($("baud").value), kissBaud: Number($("kissbaud").value) || null }); $("saved").textContent = n ? "Saved." : "Nothing to save."; }, m => { $("saved").textContent = m; }); };
 $("copy").onclick = () => navigator.clipboard.writeText(lines.join("\n"));
+$("year").textContent = Math.max(2026, new Date().getFullYear());
 show("demo", demo); show("unsupported", !demo && !supported()); controls(); firmware().then(f => { $("version").textContent = `KISS ${f.version}`; }, e => log(e.message));
