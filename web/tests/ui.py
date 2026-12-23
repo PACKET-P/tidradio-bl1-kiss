@@ -65,7 +65,7 @@ def lost_for_good(g):
     g.evaluate("fakeBl1.o.cut = (n, s) => { if (s === 2 && fakeBl1.half++ > 40) return fakeBl1.off = true; }; fakeBl1.half = 0"); g.check("#have"); g.click("#go"); result(g, "error"); has(text(g, "#hint"), "connect again"); assert not g.is_visible("#info")
     g.evaluate("fakeBl1.off = false; fakeBl1.o.cut = null"); g.click("#connect"); g.wait_for_selector("#info:visible"); idle(g); has(text(g, "#info"), "update loader")
 def no_bluetooth(g):
-    g.add_init_script("Object.defineProperty(navigator, 'bluetooth', { value: undefined })"); g.goto(U); assert g.is_visible("#unsupported") and g.is_disabled("#connect"); shot(g, "6-unsupported")
+    g.add_init_script("Object.defineProperty(navigator, 'bluetooth', { value: undefined })"); g.goto(U); assert g.evaluate("document.querySelector('#photo').naturalWidth > 0") and g.is_visible("#unsupported") and g.is_disabled("#connect"); shot(g, "6-unsupported")
 def looks(g):
     connect(g, KISS % 9)
     for scheme in "light", "dark":

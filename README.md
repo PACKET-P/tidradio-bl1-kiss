@@ -2,6 +2,8 @@
 <!-- Copyright (c) 2026 The PACKET/P Authors -->
 # BLE KISS firmware for the TIDRADIO BL-1
 
+<img src="web/bl1.jpg" width="160" alt="The TIDRADIO BL-1, a small black box with a two-pin radio plug">
+
 Can the TIDRADIO TD-BL-1 (a Bluetooth to serial adapter for handheld radios) run firmware of our own, with the
 [BLE KISS API](https://github.com/hessu/aprs-specs/blob/master/BLE-KISS-API.md) that aprs.fi and others look for?
 
