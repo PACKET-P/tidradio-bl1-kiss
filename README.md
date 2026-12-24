@@ -8,8 +8,7 @@ Adds KISS over BLE support to the TIDRADIO BL-1 programming adapter, for apps su
 
 ## Install
 
-Open the **[web flasher](https://packet-p.github.io/tidradio-bl1-kiss/)** in Chrome or Edge. It works over Bluetooth, backs up the original
-firmware first, and can put it back.
+Open the **[web flasher](https://packet-p.github.io/tidradio-bl1-kiss/)** in Chrome or Edge to back up, update and restore the firmware.
 
 **Experimental:** only tested against one device. Use at your own risk.
 
