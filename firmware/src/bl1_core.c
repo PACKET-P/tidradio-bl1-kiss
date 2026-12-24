@@ -16,6 +16,16 @@ int bl1_kiss_baud_ok(uint32_t b)
     return 0;
 }
 
+int bl1_auto_off_ok(uint32_t m)
+{
+    return m == 0 || m == 10 || m == 30 || m == 60 || m == 120;
+}
+
+int bl1_idle_over(uint32_t idle_ms, uint8_t minutes)
+{
+    return minutes && idle_ms >= minutes * 60000u;
+}
+
 uint16_t bl1_crc16(uint16_t crc, const uint8_t *p, size_t n)
 {
     while (n--) {
@@ -112,6 +122,23 @@ size_t bl1_at(struct bl1_cfg *c, const uint8_t *r, size_t n, uint8_t out[BL1_REP
         }
         c->kiss_baud = v;
         *todo = BL1_SAVE_KISS;
+        put(&o, "\r\nOK");
+        return o.n;
+    }
+    if (is(r, n, "AT+AUTOOFF?")) {
+        put(&o, "+AUTOOFF: "); num(&o, c->auto_off); put(&o, "\r\nOK");
+        return o.n;
+    }
+    if (is(r, n, "AT+AUTOOFF=")) {                      // minutes, 0 = never; in use at once
+        uint32_t v = 0;
+        size_t i = 11;
+        for (; i < end && i < 11 + 3 && r[i] >= '0' && r[i] <= '9'; i++) v = v * 10 + (r[i] - '0');
+        if (i == 11 || i != end || !bl1_auto_off_ok(v)) {
+            put(&o, "\r\nERROR");
+            return o.n;
+        }
+        c->auto_off = (uint8_t)v;
+        *todo = BL1_SAVE_AUTO_OFF;
         put(&o, "\r\nOK");
         return o.n;
     }

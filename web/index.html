@@ -88,6 +88,11 @@
         <select class="form-select" id="kissbaud" aria-describedby="d-kiss"></select>
         <div class="form-text" id="d-kiss">Must match the radio. Used while a KISS app is connected.</div>
       </div>
+      <div class="mb-3" id="off-only">
+        <label class="form-label" for="autooff">Switch off when idle</label>
+        <select class="form-select" id="autooff" aria-describedby="d-off"></select>
+        <div class="form-text" id="d-off">Switches the adapter off when there's no Bluetooth client connected for the timeout.</div>
+      </div>
       <div class="d-flex flex-wrap gap-3 align-items-center"><button class="btn btn-primary">Save settings</button><span id="saved" role="status"></span></div>
     </div>
   </form>

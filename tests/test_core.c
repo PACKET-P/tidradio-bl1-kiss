@@ -13,7 +13,7 @@ static uint8_t out[BL1_REPLY_MAX]; static size_t len; static unsigned todo;
 static void at(const char *s) { len = bl1_at(&C, (const uint8_t *)s, strlen(s), out, &todo); }
 static int said(const char *s) { return len == strlen(s) && !memcmp(out, s, len); }
 static int nuls(size_t n) { for (size_t i = 0; i < n; i++) if (out[i]) return 0; return len == n; }
-static void fresh(void) { memset(&C, 0, sizeof C); C.baud_code = 7; C.kiss_baud = 115200; C.battery = 96; strcpy(C.name, "TIDRADIO KIT"); }
+static void fresh(void) { memset(&C, 0, sizeof C); C.baud_code = 7; C.kiss_baud = 115200; C.auto_off = BL1_DEFAULT_AUTO_OFF; C.battery = 96; strcpy(C.name, "TIDRADIO KIT"); }
 static int walk(const uint8_t *p, size_t n, int skip_kiss, uint8_t *keep)     // returns the bytes kept, -1 if malformed
 {
     size_t i = 0; int k = 0, last = 0;
@@ -60,6 +60,14 @@ int main(int c, char **v)
     at("AT+KISSBAUD=\r\n"); OK(said("\r\nERROR"));
     at("AT+KISSBAUD=9600x\r\n"); OK(said("\r\nERROR"));
     at("AT+KISSBAUD=42949682560\r\n"); OK(said("\r\nERROR"));       // would wrap to 9600 or so in 32 bits
+    at("AT+AUTOOFF?\r\n"); OK(said("+AUTOOFF: 60\r\nOK") && !todo);
+    at("AT+AUTOOFF=0\r\n"); OK(said("\r\nOK") && todo == BL1_SAVE_AUTO_OFF && C.auto_off == 0);
+    at("AT+AUTOOFF?"); OK(said("+AUTOOFF: 0\r\nOK"));
+    at("AT+AUTOOFF=120\r\n"); OK(todo == BL1_SAVE_AUTO_OFF && C.auto_off == 120);
+    static const char *no[] = {"", "5", "256", "266", "1200", "10x", "-10", " 10"};      // 256 and 266 would wrap to 0 and 10
+    for (size_t i = 0; i < sizeof no / sizeof *no; i++) { char s[32]; snprintf(s, sizeof s, "AT+AUTOOFF=%s\r\n", no[i]); at(s); OK(said("\r\nERROR") && !todo && C.auto_off == 120); }
+    OK(!bl1_idle_over(599999, 10) && bl1_idle_over(600000, 10) && !bl1_idle_over(7199999, 120) && bl1_idle_over(7200000, 120));
+    OK(!bl1_idle_over(0, 0) && !bl1_idle_over(0xffffffff, 0));          // never
     at("AT+KISSREAD=07f000\r\n"); OK(len == 0 && todo == BL1_READ && C.read_at == 0x7f000);
     at("AT+KISSREAD=01A000"); OK(todo == BL1_READ && C.read_at == 0x1a000);
     at("AT+KISSREAD=080000\r\n"); OK(said("\r\nERROR") && !todo);
@@ -70,11 +78,11 @@ int main(int c, char **v)
     memset(k1, 'A', sizeof k1); len = bl1_at(&C, k1, 512, out, &todo); OK(nuls(BL1_REPLY_MAX));
     memcpy(k1, "AT+BAUD=7", 9); len = bl1_at(&C, k1, 512, out, &todo); OK(len == BL1_REPLY_MAX && C.baud_code == 7);
     for (int i = 0; i < 200000; i++) {                              // junk after a real prefix: nothing out of range
-        static const char *p[] = {"AT+NAME=", "AT+KISSBAUD=", "AT+BAUD=", "AT+", ""}; const char *s = p[rand() % 5];
+        static const char *p[] = {"AT+NAME=", "AT+KISSBAUD=", "AT+BAUD=", "AT+AUTOOFF=", "AT+", ""}; const char *s = p[rand() % 6];
         size_t l = strlen(s), m = l + (size_t)rand() % 60; uint8_t *r = malloc(m ? m : 1);
         memcpy(r, s, l); for (size_t j = l; j < m; j++) r[j] = (uint8_t)rand();
         len = bl1_at(&C, r, m, out, &todo); free(r);
-        if (len > BL1_REPLY_MAX || !bl1_kiss_baud_ok(C.kiss_baud) || C.new_name[31]) { OK(!"junk input"); break; }
+        if (len > BL1_REPLY_MAX || !bl1_kiss_baud_ok(C.kiss_baud) || !bl1_auto_off_ok(C.auto_off) || C.new_name[31]) { OK(!"junk input"); break; }
     }
     // adverts
     n = bl1_adv(a); OK(n == 25 && a[0] == 2 && a[3] == 3 && a[5] == 0 && a[6] == 0xff && a[7] == 17 && a[8] == 7);

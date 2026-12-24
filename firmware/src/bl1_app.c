@@ -28,7 +28,8 @@
 #define PIN_RX IO_PORTA_08
 #define CFG_ID_BAUD 5                   // both ids are the stock firmware's, so its settings carry over
 #define CFG_ID_NAME CFG_BT_NAME         // 101
-#define CFG_ID_KISS_BAUD 40             // ours
+#define CFG_ID_KISS_BAUD 40             // ours, and the next
+#define CFG_ID_AUTO_OFF 41
 #define MTU 512
 #define SEND_BUF (2 * (ATT_PACKET_HEAD_SIZE + MTU))
 #define RX_RING 4096                    // a power of two; 0.35 s at 115200
@@ -43,6 +44,7 @@ static volatile u16 con;                // connection handle, 0 = none
 static volatile u16 payload = 20;       // bytes that fit in one notification
 static volatile u8 want_page;           // AT+KISSREAD= waits for radio_task
 static volatile u8 kiss;                // a KISS app is using the radio
+static volatile u32 idle_since;         // when the last connection ended, or the start
 static u8 asked;                        // connection timing asked for
 static u8 off;                          // switching off
 static u8 adv_data[BL1_ADV_MAX], rsp_data[BL1_ADV_MAX];
@@ -124,6 +126,18 @@ static void button_poll(void)           // off when it is let go, and only once 
     }
 }
 
+static void idle_poll(void)             // off after a while without a connection; quiet apps count as connected
+{
+    static u8 done;
+    if (con) idle_since = jiffies;
+    else if (!done && bl1_idle_over(jiffies_to_msecs(jiffies - idle_since), cfg.auto_off)) {
+        done = 1;
+        sys_event_notify(&(struct sys_event) {      // as the button does
+            .type = SYS_DEVICE_EVENT, .arg = (void *)DEVICE_EVENT_FROM_POWER, .u.dev.event = POWER_EVENT_POWER_SOFTOFF
+        });
+    }
+}
+
 static void led_poll(u8 data)           // lit, and 0.1 s dark when the radio sends, as on the stock firmware
 {
     static u8 busy;
@@ -150,6 +164,7 @@ static void radio_task(void *unused)
         }
         led_poll(n != 0);
         button_poll();
+        idle_poll();
     }
 }
 
@@ -190,6 +205,7 @@ static void at_command(u8 *p, u16 n)
         syscfg_write(CFG_ID_KISS_BAUD, &cfg.kiss_baud, sizeof cfg.kiss_baud);
         if (kiss && uart) uart->set_baud(cfg.kiss_baud);
     }
+    if (todo & BL1_SAVE_AUTO_OFF) syscfg_write(CFG_ID_AUTO_OFF, &cfg.auto_off, 1);
     if (todo & BL1_READ) want_page = 1;
     for (u16 i = 0; i < len; i += payload)
         ble_comm_att_send_data(con, H_FF21, out + i, MIN(payload, len - i), ATT_OP_AUTO_READ_CCC);
@@ -278,6 +294,7 @@ static int gatt_event(int event, u8 *p, u16 size, u8 *ext)
         break;
     case GATT_COMM_EVENT_DISCONNECT_COMPLETE:
         if (con == little_endian_read_16(p, 0)) {
+            idle_since = jiffies;       // before con: idle_poll runs in another task
             con = 0;
             kiss_mode(0);
         }
@@ -343,6 +360,8 @@ static void load_settings(void)
     if (syscfg_read(CFG_ID_BAUD, &cfg.baud_code, 1) != 1) cfg.baud_code = BL1_DEFAULT_CODE;
     if (syscfg_read(CFG_ID_KISS_BAUD, &k, sizeof k) != sizeof k || !bl1_kiss_baud_ok(k)) k = BL1_DEFAULT_KISS_BAUD;
     cfg.kiss_baud = k;
+    if (syscfg_read(CFG_ID_AUTO_OFF, &cfg.auto_off, 1) != 1 || !bl1_auto_off_ok(cfg.auto_off)) cfg.auto_off = BL1_DEFAULT_AUTO_OFF;
+    idle_since = jiffies;
     radio_baud = bl1_baud(cfg.baud_code);
     if (!n[0] || !strncmp(n, "AC632N_", 7)) n = BL1_DEFAULT_NAME;
     strncpy(cfg.name, n, 29);                   // the SDK's limit

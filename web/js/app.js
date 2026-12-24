@@ -4,7 +4,7 @@
 import { choose, supported } from "./ble.js";
 import { sleep } from "./rcsp.js";
 import { compare, latest, load, packages, suggest } from "./releases.js";
-import { BAUDS, KISS_BAUDS, KNOWN, NoRead, Unit, checkSame, inspect, packApp, packKiss } from "./flow.js";
+import { AUTO_OFF, BAUDS, KISS_BAUDS, KNOWN, NoRead, Unit, checkSame, inspect, packApp, packKiss } from "./flow.js";
 const $ = id => document.getElementById(id), show = (id, ...on) => { $(id).hidden = on.length > 0 && !on[0]; }, q = new URLSearchParams(location.search), demo = q.has("demo");
 let unit = null, fw = null, busy = false, lock = null, lines = [], fakeDev = null, list = null, picked = null;
 const log = s => { lines.push(`${new Date().toTimeString().slice(0, 8)} ${s}`); $("log").textContent = lines.join("\n"); };
@@ -63,6 +63,7 @@ function render() {
   if (!i.loader) {
     const fill = (id, l, v) => { $(id).replaceChildren(...(l.includes(v) ? l : [v, ...l]).map(b => new Option(b, b, false, b === v))); };
     $("name").value = i.name ?? ""; fill("baud", Object.keys(BAUDS).map(Number), i.baud); show("kiss-only", i.kiss); if (i.kiss) fill("kissbaud", KISS_BAUDS, i.kissBaud);
+    show("off-only", i.autoOff !== null); if (i.autoOff !== null) $("autooff").replaceChildren(...Object.entries(AUTO_OFF).map(([m, t]) => new Option(t, m, false, Number(m) === i.autoOff)));
   }
 }
 function start(title, names) {
@@ -135,7 +136,7 @@ async function again(m) {                     // what is the BL-1 running now? I
 }
 $("charged").onchange = e => { if (unit) unit.charged = e.target.checked; controls(); };
 $("have").onchange = e => { $("go").disabled = !e.target.checked; };
-$("settings").onsubmit = e => { e.preventDefault(); $("saved").textContent = ""; run(async () => { $("saved").textContent = "Saving…"; const n = await unit.settings({ name: $("name").value, baud: Number($("baud").value), kissBaud: Number($("kissbaud").value) || null }); $("saved").textContent = n ? "Saved." : "Nothing to save."; }, m => { $("saved").textContent = m; }); };
+$("settings").onsubmit = e => { e.preventDefault(); $("saved").textContent = ""; run(async () => { $("saved").textContent = "Saving…"; const n = await unit.settings({ name: $("name").value, baud: Number($("baud").value), kissBaud: Number($("kissbaud").value) || null, autoOff: unit.info.autoOff === null ? null : Number($("autooff").value) }); $("saved").textContent = n ? "Saved." : "Nothing to save."; }, m => { $("saved").textContent = m; }); };
 $("copy").onclick = () => navigator.clipboard.writeText(lines.join("\n"));
 $("year").textContent = Math.max(2026, new Date().getFullYear());
 show("demo", demo); show("unsupported", !demo && !supported()); controls(); getList().then(() => { picked ??= suggest(list, unit?.info?.kiss); versions(); controls(); }, e => { log(e.message); $("none").textContent = e.message; show("none"); });
