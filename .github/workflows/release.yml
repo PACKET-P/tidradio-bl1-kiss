@@ -37,7 +37,7 @@ jobs:
           docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
           docker pull -q "$image"; docker logout ghcr.io; echo "BL1_IMAGE=$image" >> "$GITHUB_ENV"
       - run: JOBS=$(nproc) ./build.sh
-      - run: python3 -B tests/test_mkbackup.py build/firmware/jl_isd.ufw
+      - run: cd tests && python3 -B test_mkbackup.py ../build/firmware/jl_isd.ufw
       - run: python3 -B tools/mkrelease.py out "$VERSION"
       - name: Check that the page takes it
         run: mkdir r && cp -r out "r/v$VERSION" && python3 -B web/site.py build/web r
