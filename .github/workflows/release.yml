@@ -4,6 +4,7 @@
 name: Release
 on:
   push: { tags: ["v*"] }
+  workflow_dispatch:      # a trial: builds and tests as version 0.0.0, and publishes nothing
 permissions: { contents: read }
 jobs:
   tag:
@@ -12,6 +13,7 @@ jobs:
     steps:
       - id: v
         run: |
+          [ "$GITHUB_EVENT_NAME" = push ] || { echo "version=0.0.0" >> "$GITHUB_OUTPUT"; exit 0; }
           [[ $GITHUB_REF_NAME =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta[0-9]{2})?$ ]] || { echo "::error::$GITHUB_REF_NAME isn't vX.Y.Z or vX.Y.Z-betaNN"; exit 1; }
           echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
   tests:
@@ -39,9 +41,11 @@ jobs:
       - run: python3 -B tools/mkrelease.py out "$VERSION"
       - name: Check that the page takes it
         run: mkdir r && cp -r out "r/v$VERSION" && python3 -B web/site.py build/web r
-      - uses: actions/upload-artifact@v7
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
         with: { name: release, path: out, if-no-files-found: error, retention-days: 5 }
   publish:
+    if: github.event_name == 'push'
     needs: [tests, build]
     runs-on: ubuntu-24.04
     permissions: { contents: write, actions: write }

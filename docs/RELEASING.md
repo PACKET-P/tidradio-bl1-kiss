@@ -15,6 +15,8 @@ Push a tag, and GitHub builds the firmware, makes a release and puts it on the [
 The version comes from the tag: there is no number to change in the code. The page keeps every release, so people can go back.
 To take a release away, delete it on GitHub and run the *Web page* workflow. It also runs by itself when the page changes on `main`.
 
+To try the build on GitHub without publishing anything, run the *Release* workflow by hand (*Actions, Release, Run workflow*).
+
 **Before tagging**, run what GitHub can't, as it needs a private dump: `tests/run.sh`, `web/tests/run.py`, `web/tests/ui.py`, and
 `tests/hardware/` on a BL-1. To try the version itself: `VERSION=0.2.0 ./build.sh && web/build.sh`.
 
