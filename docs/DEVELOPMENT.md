@@ -6,8 +6,9 @@
 from that backup, and the stock firmware was put back. Ours has the BLE KISS service, and keeps the stock programming service, AT
 commands and name.
 
-**Not tested yet:** KISS traffic with a radio, TIDRADIO's app with this firmware, a power cut while it writes, and any BL-1 other than
-this one, which has been opened. If an update goes wrong on an unopened unit, there may be no way back without opening it.
+KISS works in both directions with a Baofeng DM-32UV running PACKET/P (2026-12-24).
+
+**Not tested yet:** TIDRADIO's app with this firmware, a power cut while it writes, and any BL-1 other than this one, which has been opened. If an update goes wrong on an unopened unit, there may be no way back without opening it.
 
 - [FINDINGS.md](FINDINGS.md): what was measured, which chips fit, and what is only a guess
 - [RELEASING.md](RELEASING.md): how a version is released

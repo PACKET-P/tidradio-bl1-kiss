@@ -206,7 +206,9 @@ same too, plus KISS. The app itself hasn't been tried.
 `tests/hardware/kisscheck.py` checks the KISS service without a radio. A write is confirmed only when its bytes have left the serial port, so
 its duration shows the baud rate. The KISS rate applies while a KISS app is connected and changes at once with `AT+KISSBAUD=`. In
 0.1.1 the programming rate didn't come back if another app connected within a few seconds, because Windows keeps the link open; in 0.1.2
-writing to the programming service ends KISS mode. Data from the radio hasn't been tested.
+writing to the programming service ends KISS mode.
+
+With a radio, a Baofeng DM-32UV running PACKET/P, KISS works in both directions (2026-12-24).
 
 ## Not known
 

@@ -34,8 +34,8 @@ all three directions, and so does the backup of step 10. Next: the tests left un
    answer `AT+RST`, the chip has to be restarted by lifting a battery lead.
 7. *Done, [STOCK-FIRMWARE.md](STOCK-FIRMWARE.md).* **Find the BL-1's pins in the dump:** the radio's UART, the LEDs, the button.
 8. *Written, version 0.1.2.* **The firmware:** BLE KISS, the stock `FF00` service, AT commands and name, and updates over
-   Bluetooth. Settings survive a restart, the baud rate switches, and it answers TIDRADIO's commands as stock does. Still to test: KISS
-   with a radio, TIDRADIO's app itself, the button.
+   Bluetooth. Settings survive a restart, the baud rate switches, and it answers TIDRADIO's commands as stock does. KISS works
+   both ways with a DM-32UV running PACKET/P. Still to test: TIDRADIO's app itself, the button.
 9. *Done, [FINDINGS.md](FINDINGS.md).* **Update over Bluetooth on the wired unit:** ours to ours, ours to stock, stock to ours, and with the
    link broken at every stage. Still to do: cut the power while it writes.
 10. *Done, [FINDINGS.md](FINDINGS.md).* **Back up a stock unit over Bluetooth, and learn its chip key**, before anything of the firmware is
