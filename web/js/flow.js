@@ -4,6 +4,7 @@
 import { Rcsp, Silent, NotLoader, Refused, sleep } from "./rcsp.js";
 import { find, inspect, packApp, packKiss, same } from "./jl.js";
 export const KNOWN = "Ver1007", FLASH = 0x80000, ADDR = 0x3EF00, SECTOR = 4096, BAUDS = { 9600: 2, 38400: 5, 57600: 6, 115200: 7 };
+export const AUTO_OFF = { 0: "Never", 10: "10 minutes", 30: "30 minutes", 60: "1 hour", 120: "2 hours" };
 export const KISS_BAUDS = [1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200];
 const b64 = d => btoa(String.fromCharCode(...d)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export class NoRead extends Error {}           // the loader is JieLi's own, without our read command
@@ -42,7 +43,8 @@ export class Unit {
       i.battery = await get("AT+BATV?", /BATV: (\d+)/); i.battery = i.battery === null ? null : Number(i.battery);
       if (!i.kiss && i.battery === 0) i.battery = null;     // stock only answers rightly once after a start, then always 0: docs/STOCK-FIRMWARE.md
       i.kissBaud = i.kiss ? Number(await get("AT+KISSBAUD?", /KISSBAUD: (\d+)/)) : null; i.known = i.version === KNOWN;
-      this.before = { name: i.name, baud: i.baud, kissBaud: i.kissBaud };
+      const off = i.kiss ? await get("AT+AUTOOFF?", /AUTOOFF: (\d+)/) : null; i.autoOff = off === null ? null : Number(off);    // null: older firmware, without it
+      this.before = { name: i.name, baud: i.baud, kissBaud: i.kissBaud, autoOff: i.autoOff };
     }
     return this.info = i;
   }
@@ -50,7 +52,7 @@ export class Unit {
     try { await this.link.write("ff22", new TextEncoder().encode("AT+RST\r\n")); } catch { /* stock restarts without confirming */ }
     await this.pause(1000); this.close(); await this.pause(4000);
   }
-  async settings({ name, baud, kissBaud }) {   // only what differs is written; then a restart, which the name and the programming rate need
+  async settings({ name, baud, kissBaud, autoOff }) {   // only what differs is written; then a restart, which the name and the programming rate need
     await this.open(); const i = this.info, ok = async c => { if (!/OK$/.test(await this.at(c))) throw new Error("The BL-1 refused a setting."); }; let n = 0;
     if (name != null && name !== i.name) {
       const l = new TextEncoder().encode(name).length; if (!l || l > 32 || /[^\x20-\x7e]/.test(name)) throw new Error("The name must be 1 to 32 plain letters, digits or signs.");
@@ -58,6 +60,7 @@ export class Unit {
     }
     if (baud && baud !== i.baud) { if (!BAUDS[baud]) throw new Error("The BL-1 can't use this baud rate."); await ok("AT+BAUD=" + BAUDS[baud]); n++; }
     if (kissBaud && i.kiss && kissBaud !== i.kissBaud) { await ok("AT+KISSBAUD=" + kissBaud); n++; }
+    if (autoOff != null && i.autoOff !== null && autoOff !== i.autoOff) { await ok("AT+AUTOOFF=" + autoOff); n++; }
     if (n) { await this.restart(); await this.identify(); }
     return n;
   }
@@ -122,7 +125,7 @@ export class Unit {
   async finish() {                             // after a restart: is it the right firmware, and are the settings back?
     await this.pause(4000); const was = this.before; let i = await this.identify();
     if (i.loader) throw new Error("The BL-1 is still in its loader. Connect again and repeat the installation.");
-    if (was) { await this.settings({ name: was.name && !/[^\x20-\x7e]/.test(was.name) ? was.name : null, baud: BAUDS[was.baud] ? was.baud : null, kissBaud: was.kissBaud }); i = this.info; }
+    if (was) { await this.settings({ name: was.name && !/[^\x20-\x7e]/.test(was.name) ? was.name : null, baud: BAUDS[was.baud] ? was.baud : null, kissBaud: was.kissBaud, autoOff: was.autoOff }); i = this.info; }
     return i;
   }
 }

@@ -8,6 +8,12 @@ commands and name.
 
 KISS works in both directions with a Baofeng DM-32UV running PACKET/P (2026-12-24).
 
+**Auto-off** (new, for 0.3.0): it switches off after a time without a Bluetooth connection, 1 hour unless changed. `AT+AUTOOFF?` gives the
+minutes, and `AT+AUTOOFF=` sets them to 10, 30, 60, 120, or 0 for never. An app that is connected keeps it on, even without traffic. The button
+switches it on again.
+Tested on a real BL-1 (2026-12-24): it switches off on time, stays on while an app is connected, starts the time again after a disconnect, and
+keeps the setting when switched off and when updated.
+
 **Not tested yet:** TIDRADIO's app with this firmware, a power cut while it writes, and any BL-1 other than this one, which has been opened. If an update goes wrong on an unopened unit, there may be no way back without opening it.
 
 - [FINDINGS.md](FINDINGS.md): what was measured, which chips fit, and what is only a guess
@@ -23,7 +29,7 @@ KISS works in both directions with a Baofeng DM-32UV running PACKET/P (2026-12-2
 
 ## The web page
 
-`web/` is a page for Chrome or Edge that backs up, installs, updates and restores over Web Bluetooth, and changes the name and baud rates.
+`web/` is a page for Chrome or Edge that backs up, installs, updates and restores over Web Bluetooth, and changes the name, baud rates and auto-off.
 It works on the one BL-1 it was tried on (2026-12-23), and offers every release at
 <https://packet-p.github.io/tidradio-bl1-kiss/>. To try it here, after `./build.sh`:
 

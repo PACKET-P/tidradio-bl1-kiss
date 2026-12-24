@@ -56,6 +56,11 @@ export const tests = {
   },
   async "JieLi's own loader: says it can't read"() { const t = make(); await t.u.identify(); await t.u.loader(D.backup); t.dev.canRead = false; ok(await fails(() => t.u.probe(), /can't read/) instanceof NoRead, "wrong kind of error"); },
   async "an update left open by an earlier try"() { const t = make(); t.dev.stuck = true; await t.u.identify(); const s = Date.now(); await t.u.loader(D.backup); ok(t.dev.loader, "not in the loader"); ok(t.dev.log.includes("AT+RST"), "no restart"); return `${Date.now() - s} ms`; },
+  async "auto-off: kept by an update, and left out for older firmware"() {
+    const t = make(); await full(t); eq(t.u.info.autoOff, 60, "default"); eq(await t.u.settings({ autoOff: 0 }), 1); eq(t.u.info.autoOff, 0, "never"); eq(await t.u.settings({ autoOff: 0 }), 0);
+    await t.u.loader(D.backup); const p = await t.u.probe(); await t.u.install(J.packKiss(D.kiss, p.key, p.boot)); eq(t.dev.cfg.off, 60, "the simulator should forget it"); eq((await t.u.finish()).autoOff, 0, "kept by an update");
+    const o = make(F.image({ text: "TID BLE SLAVE Module Ver1007 +KISSVER: 0.2.0\r\n", key: F.KEY, kiss: true })); await o.u.identify(); eq(o.u.info.autoOff, null, "0.2.0"); eq(await o.u.settings({ autoOff: 10 }), 0); ok(!o.dev.log.some(s => s.startsWith("AT+AUTOOFF=")), "sent to 0.2.0");
+  },
   async "settings"() {
     const t = make(); await full(t); eq(await t.u.settings({ name: "Shack", baud: 9600, kissBaud: 57600 }), 3); const i = t.u.info; eq(i.name, "Shack"); eq(i.baud, 9600); eq(i.kissBaud, 57600); eq(await t.u.settings({ name: "Shack", baud: 9600, kissBaud: 57600 }), 0);
     await fails(() => t.u.settings({ name: "x".repeat(33) }), /1 to 32/); await fails(() => t.u.settings({ name: "a\r\nb" }), /plain/); await fails(() => t.u.settings({ baud: 1200 }), /can't use/);

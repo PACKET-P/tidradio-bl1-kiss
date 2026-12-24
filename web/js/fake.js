@@ -31,7 +31,7 @@ export const demo = version => {               // the page's two packages, and t
 };
 export class FakeBl1 {
   // options: ms = a wait per block; drop = {op: [n...]} leaves out those requests; cut(n, stage) -> true cuts the link
-  constructor(flash, o = {}) { Object.assign(this, { flash: flash.slice(), id: "fake", name: "TIDRADIO KIT", o, cfg: { name: "TIDRADIO KIT", code: 7, kiss: 115200 }, loader: false, canRead: false, battery: 90, blocks: 0, log: [] }); }
+  constructor(flash, o = {}) { Object.assign(this, { flash: flash.slice(), id: "fake", name: "TIDRADIO KIT", o, cfg: { name: "TIDRADIO KIT", code: 7, kiss: 115200, off: 60 }, loader: false, canRead: false, battery: 90, blocks: 0, log: [] }); }
   get fw() { const { base, key } = find(this.flash), n = sections(this.flash, base, key)[0].size, p = area(this.flash, base, base + n, key); let s = ""; for (let i = 0; i < p.length; i += 8192) s += String.fromCharCode(...p.subarray(i, i + 8192)); return { kiss: /\+KISSVER: ([\w.-]+)/.exec(s)?.[1], ver: /Module (Ver\d+)/.exec(s)?.[1] }; }
   async open() {
     await wait(this.o.ms); if (this.off) throw new Error("No connection.");
@@ -49,7 +49,9 @@ export class FakeBl1 {
     else if (s.startsWith("AT+NAME=")) { c.name = v; t("\r\nOK"); } else if (s.startsWith("AT+BAUD=")) { if ("2567".includes(v)) c.code = Number(v); t("\r\nOK\0\0\0"); }
     else if (s === "AT+GMR") t(`+VERSION: TID BLE SLAVE Module ${l.fw.ver} \r\nOK`); else if (s === "AT+BATV?") { t(`\r\n+BATV: ${!l.fw.kiss && this.asked ? 0 : this.battery}\r\nOK`); this.asked = true; }
     else if (l.fw.kiss && s === "AT+KISSVER?") t(`+KISSVER: ${l.fw.kiss}\r\nOK`); else if (l.fw.kiss && s === "AT+KISSBAUD?") t(`+KISSBAUD: ${c.kiss}\r\nOK`);
-    else if (l.fw.kiss && s.startsWith("AT+KISSBAUD=")) { c.kiss = Number(v); t("\r\nOK"); } else l.say("ff21", new Uint8Array(Math.min(20, d.length)));
+    else if (l.fw.kiss && s.startsWith("AT+KISSBAUD=")) { c.kiss = Number(v); t("\r\nOK"); }
+    else if (l.fw.kiss && !/^0\.[12]\./.test(l.fw.kiss) && s === "AT+AUTOOFF?") t(`+AUTOOFF: ${c.off}\r\nOK`);      // new in 0.3.0
+    else if (l.fw.kiss && !/^0\.[12]\./.test(l.fw.kiss) && s.startsWith("AT+AUTOOFF=")) { c.off = Number(v); t("\r\nOK"); } else l.say("ff21", new Uint8Array(Math.min(20, d.length)));
   }
   rx(l, d) {
     if (!l.in) {                               // the login
@@ -93,7 +95,7 @@ export class FakeBl1 {
     if (this.stuck) return; this.stuck = true; const fs = await this.list(l), f = fs?.find(f => f.name === "flash.bin"), o = fs?.find(f => f.name === "ota.bin"); if (!o) return;
     if (f) { const h = await this.whole(l, f.off + 0x1400, 32); if (!entry(area(h, 0, 32, find(this.flash).key)).ok) { l.result = 3; return this.end(l); } }
     this.tx(l, 0xC0, 0xE8, [l.n + 1 & 255, 0, 1, 5, 0]); const n = Math.min(o.size, 67136), d = await this.whole(l, o.off, n); if (!d) return;
-    this.flash.fill(0, 0x2D000, 0x3DF00); this.canRead = fs.length === 1; this.cfg = { name: "TIDRADIO KIT", code: 7, kiss: 115200 }; l.result = 0x80; this.stuck = false; this.end(l);
+    this.flash.fill(0, 0x2D000, 0x3DF00); this.canRead = fs.length === 1; this.cfg = { name: "TIDRADIO KIT", code: 7, kiss: 115200, off: 60 }; l.result = 0x80; this.stuck = false; this.end(l);
   }
   async second(l) {                            // the loader: write the application, top down, and check it as the real one does
     const fs = await this.list(l), f = fs?.find(f => f.name === "flash.bin"); if (!f) { if (fs) { l.result = 4; this.end(l); } return; }

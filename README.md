@@ -12,6 +12,8 @@ Open the **[web flasher](https://packet-p.github.io/tidradio-bl1-kiss/)** in Chr
 
 **Experimental:** only tested against one device. Use at your own risk.
 
+The BL-1 switches off after an hour without a Bluetooth connection, from version 0.3.0. Press its button to switch it on again, or change the time in the web flasher.
+
 To build it yourself or see how it works, start with [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Licence
