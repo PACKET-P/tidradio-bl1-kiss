@@ -10,9 +10,11 @@ KISS works in both directions with a Baofeng DM-32UV running PACKET/P (2026-12-2
 
 **Auto-off** (new, for 0.3.0): it switches off after a time without a Bluetooth connection, 1 hour unless changed. `AT+AUTOOFF?` gives the
 minutes, and `AT+AUTOOFF=` sets them to 10, 30, 60, 120, or 0 for never. An app that is connected keeps it on, even without traffic. The button
-switches it on again. On a real BL-1 it switched off after 10 minutes as set (2026-12-24).
+switches it on again.
+Tested on a real BL-1 (2026-12-24): it switches off on time, stays on while an app is connected, starts the time again after a disconnect, and
+keeps the setting when switched off and when updated.
 
-**Not tested yet:** the rest of auto-off (staying on while connected, the time starting again, the setting after a restart or an update), TIDRADIO's app with this firmware, a power cut while it writes, and any BL-1 other than this one, which has been opened. If an update goes wrong on an unopened unit, there may be no way back without opening it.
+**Not tested yet:** TIDRADIO's app with this firmware, a power cut while it writes, and any BL-1 other than this one, which has been opened. If an update goes wrong on an unopened unit, there may be no way back without opening it.
 
 - [FINDINGS.md](FINDINGS.md): what was measured, which chips fit, and what is only a guess
 - [RELEASING.md](RELEASING.md): how a version is released
